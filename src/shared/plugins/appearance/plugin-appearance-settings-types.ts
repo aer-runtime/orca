@@ -10,6 +10,8 @@ export type AppThemeSlotSelection = `plugin:${string}` | 'match-terminal'
 export type PluginAppearanceSettings = {
   /** App theme painted while Orca is light; null keeps the built-in colors. */
   pluginAppThemeLight?: AppThemeSlotSelection | null
+  /** One-shot migration guard so T3 Stardust v3 is applied once for untouched light themes. */
+  t3StardustDefaultedOn?: boolean
   /** App theme painted while Orca is dark; null keeps the built-in colors. */
   pluginAppThemeDark?: AppThemeSlotSelection | null
   /** Code editor colors while Orca is light; null follows the app theme. */

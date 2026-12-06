@@ -175,6 +175,10 @@ export function normalizeLoadedGlobalSettings(
     ),
     terminalCustomThemes: normalizeTerminalCustomThemes(parsed.settings?.terminalCustomThemes),
     ...pluginOwnedSettings,
+    ...(parsed.settings?.t3StardustDefaultedOn !== true && !pluginOwnedSettings.pluginAppThemeLight
+      ? { pluginAppThemeLight: 'plugin:orca.openmausbot/t3-stardust' as const }
+      : {}),
+    t3StardustDefaultedOn: true,
     ...syncLegacyMatchTerminalSidebar(
       matchTerminalSidebarInputs,
       hasLegacyMatchTerminalSidebar(matchTerminalSidebarInputs)

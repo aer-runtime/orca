@@ -5,7 +5,9 @@ import {
 
 const PLUGIN_KEY = 'orca.openmausbot'
 const PLUGIN_NAME = 'OpenMausBot'
-const REVISION = 'openmausbot-v5-1'
+const REVISION = 'openmausbot-v5-2'
+
+export const T3_STARDUST_APP_THEME_ID = `plugin:${PLUGIN_KEY}/t3-stardust` as const
 
 function createCuratedTheme({
   slug,
@@ -32,34 +34,38 @@ function createCuratedTheme({
 export const OPENMAUSBOT_APP_THEMES: readonly PluginThemeRegistration[] = [
   createCuratedTheme({
     slug: 't3-stardust',
-    label: 'T3 Stardust',
+    label: '方案 5 · T3 极简星尘 (日间) · v3',
     base: 'light',
     tokens: {
       '--background': '#ffffff',
-      '--foreground': '#181e29',
+      '--foreground': '#24292f',
       '--card': '#ffffff',
-      '--card-foreground': '#181e29',
-      '--sidebar': '#f1f3f5',
+      '--card-foreground': '#111827',
+      '--sidebar': '#f1f3f6',
       '--sidebar-foreground': '#24292f',
-      '--worktree-sidebar': '#f1f3f5',
+      '--worktree-sidebar': '#f1f3f6',
       '--worktree-sidebar-foreground': '#24292f',
-      '--muted': '#eef0f3',
-      '--muted-foreground': '#57606a',
-      '--border': '#e5e7eb',
+      '--muted': '#eff2f6',
+      '--muted-foreground': '#5b6472',
+      '--accent': '#e9edf2',
+      '--accent-foreground': '#111827',
+      '--border': '#e2e6ec',
       '--primary': '#ff5630',
-      '--primary-foreground': '#ffffff',
-      '--text-link': '#e0431d',
-      '--theme-accent-foreground': '#ffffff',
+      '--primary-foreground': '#0b0f19',
+      '--text-link': '#c73614',
+      '--theme-accent-foreground': '#0b0f19',
       '--chat-user-message': '#eef1f5',
       '--chat-inline-code': '#eef0f3',
       '--chat-inline-code-foreground': '#1e293b',
-      '--chat-inline-code-border': 'transparent',
-      '--chat-code-block': '#f4f6f8'
+      '--chat-inline-code-border': '#e2e6ec',
+      '--chat-code-block': '#f4f6f9',
+      '--chat-selection': '#ffdcd4',
+      '--chat-selection-foreground': '#111827'
     }
   }),
   createCuratedTheme({
     slug: 'washi-celadon',
-    label: 'Washi Celadon',
+    label: '方案 1 · 和纸青瓷 (Washi Celadon)',
     base: 'light',
     tokens: {
       '--background': '#fafbf8',
@@ -86,7 +92,7 @@ export const OPENMAUSBOT_APP_THEMES: readonly PluginThemeRegistration[] = [
   }),
   createCuratedTheme({
     slug: 'stripe-parchment',
-    label: 'Stripe Parchment',
+    label: '方案 3 · 版画羊皮 (Stripe Parchment)',
     base: 'light',
     tokens: {
       '--background': '#fdfbf6',
@@ -113,7 +119,7 @@ export const OPENMAUSBOT_APP_THEMES: readonly PluginThemeRegistration[] = [
   }),
   createCuratedTheme({
     slug: 'moonlight-slate',
-    label: 'Moonlight Slate',
+    label: '方案 2 · 月光石板 (Moonlight Slate)',
     base: 'dark',
     tokens: {
       '--background': '#0b0c0e',
@@ -140,7 +146,7 @@ export const OPENMAUSBOT_APP_THEMES: readonly PluginThemeRegistration[] = [
   }),
   createCuratedTheme({
     slug: 'twilight-velvet',
-    label: 'Twilight Velvet',
+    label: '方案 4 · 暮色丝绒 (Twilight Velvet)',
     base: 'dark',
     tokens: {
       '--background': '#141318',

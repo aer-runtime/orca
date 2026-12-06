@@ -201,6 +201,31 @@ export const POPULAR_LIGHT_TERMINAL_THEMES: TerminalThemeMap = {
     brightWhite: '#fdf6e3'
   },
 
+  'T3 Stardust': {
+    background: '#f8f9fa',
+    foreground: '#24292f',
+    cursor: '#ff5630',
+    cursorAccent: '#ffffff',
+    selectionBackground: '#ffdcd4',
+    selectionForeground: '#111827',
+    black: '#111827',
+    red: '#c8282b',
+    green: '#24754d',
+    yellow: '#a86416',
+    blue: '#1d4ed8',
+    magenta: '#7c3aed',
+    cyan: '#0f766e',
+    white: '#eef0f3',
+    brightBlack: '#5b6472',
+    brightRed: '#ff5630',
+    brightGreen: '#2f9462',
+    brightYellow: '#c97b1e',
+    brightBlue: '#2563eb',
+    brightMagenta: '#8b5cf6',
+    brightCyan: '#0d9488',
+    brightWhite: '#ffffff'
+  },
+
   'Washi Celadon': {
     background: '#f2f4ef',
     foreground: '#19221d',

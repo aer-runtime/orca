@@ -5,7 +5,22 @@ import { MATCH_TERMINAL_APP_THEME } from '../../../../shared/plugins/appearance/
 import type { PluginThemeRegistration } from '../../../../shared/plugins/artifacts/plugin-theme-artifact'
 import { useAppStore } from '../../store'
 import { usePluginThemeStore, usePluginThemes } from '../../store/plugins/appearance/plugin-themes'
-import { isOpenMausBotAppThemeId, withOpenMausBotAppThemes } from './openmausbot-app-themes'
+import {
+  isOpenMausBotAppThemeId,
+  T3_STARDUST_APP_THEME_ID,
+  withOpenMausBotAppThemes
+} from './openmausbot-app-themes'
+
+function syncCuratedThemeDataset(themeId: string | null | undefined): void {
+  if (typeof document === 'undefined') {
+    return
+  }
+  if (themeId === T3_STARDUST_APP_THEME_ID) {
+    document.documentElement.dataset.openmausbotTheme = 't3-stardust'
+  } else {
+    delete document.documentElement.dataset.openmausbotTheme
+  }
+}
 import { useDocumentDarkTheme, useSettingsDarkTheme } from '@/hooks/theme/use-document-dark-theme'
 import { useSystemPrefersDark } from '@/hooks/theme/use-system-prefers-dark'
 import {
@@ -98,6 +113,7 @@ export function useAppThemePaint(): AppThemePaintState {
     // Why theme too: contrast is checked against the built-ins of the current mode.
     if (ready && theme) {
       appPainted.current = applyPluginAppTheme(appTheme)
+      syncCuratedThemeDataset(appTheme?.id)
     }
   }, [appTheme, ready, theme, dark])
 
@@ -129,5 +145,8 @@ export function applyStartupAppTheme(settings: GlobalSettings | null): void {
     (cached.base === 'dark') === resolveDocumentTheme(painted)
   ) {
     applyCachedPluginAppTheme(cached)
+    syncCuratedThemeDataset(cached.id)
+  } else {
+    syncCuratedThemeDataset(null)
   }
 }

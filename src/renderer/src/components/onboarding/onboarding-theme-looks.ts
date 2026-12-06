@@ -70,6 +70,7 @@ const TERMINAL_LOOKS: Record<ThemeLookBase, readonly string[]> = {
     'Solarized Dark'
   ],
   light: [
+    'T3 Stardust',
     'Washi Celadon',
     'Stripe Parchment',
     'Catppuccin Latte',
