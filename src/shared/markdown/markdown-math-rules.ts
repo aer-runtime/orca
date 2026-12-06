@@ -28,9 +28,21 @@ export function rejectsSingleDollarOpen(next: string | undefined): boolean {
   return isMathDelimiterSpace(next)
 }
 
-/** A number ending at a space or `!):;?` (`$5 or`) is a price unless the body is TeX with no bare word. */
+const AMOUNT_BOUNDARY_CHARS = '!):;?/，。、；：！？（）【】《》「」'
+
+const isCjkIdeograph = (code: number): boolean =>
+  (code >= 0x3400 && code <= 0x9fff) || (code >= 0xf900 && code <= 0xfaff)
+
+const isAmountBoundary = (char: string, code: number): boolean =>
+  isMathDelimiterSpace(char) || AMOUNT_BOUNDARY_CHARS.includes(char) || isCjkIdeograph(code)
+
+/** A number ending at a space, CJK unit, or punctuation (`$5 or`, `$1,500，`) is a price unless the body is TeX with no bare word. */
 export function isDollarAmount(body: string): boolean {
-  if (!/^[0-9][0-9.,]*[ \t\r\n!):;?]/.test(body)) {
+  if (
+    !/^[0-9][0-9.,]*(?:[ \t\r\n!):;?/，。、；：！？（）【】《》「」]|[\u3400-\u9FFF\uF900-\uFAFF])/.test(
+      body
+    )
+  ) {
     return false
   }
   if (!/\\[a-zA-Z]|[\^_]/.test(body)) {
@@ -46,7 +58,7 @@ export function isDollarAmount(body: string): boolean {
 }
 
 /** Takes a `$` body one character at a time and returns true once it starts with an amount and has
- *  a run of 3+ letters outside TeX commands and brace groups (an unclosed `{` runs to the end). */
+ *  a run of 3+ letters (or any bare CJK ideograph) outside TeX commands and brace groups. */
 export function dollarAmountWordScanner(): (char: string) => boolean {
   let lead: 'start' | 'number' | 'amount' | 'notAmount' = 'start'
   let braces = 0
@@ -58,7 +70,10 @@ export function dollarAmountWordScanner(): (char: string) => boolean {
       if (lead === 'start') {
         lead = isDigit(code) ? 'number' : 'notAmount'
       } else if (lead === 'number' && !isDigit(code) && char !== '.' && char !== ',') {
-        lead = isMathDelimiterSpace(char) || '!):;?'.includes(char) ? 'amount' : 'notAmount'
+        lead = isAmountBoundary(char, code) ? 'amount' : 'notAmount'
+        if (lead === 'amount' && isCjkIdeograph(code)) {
+          return true
+        }
       }
       return false
     }
@@ -78,6 +93,8 @@ export function dollarAmountWordScanner(): (char: string) => boolean {
       braces++
     } else if (char === '}' && braces > 0) {
       braces--
+    } else if (braces === 0 && isCjkIdeograph(code)) {
+      return true
     } else if (braces === 0 && (isAsciiLetter(code) || (code > 127 && /\p{L}/u.test(char)))) {
       letters++
       return letters >= 3

@@ -17,6 +17,7 @@ import { SettingsSegmentedControl } from '../../form-controls/SettingsFormContro
 import { translate } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { usePluginTerminalThemes, usePluginThemes } from '@/store/plugins/appearance/plugin-themes'
+import { withOpenMausBotAppThemes } from '@/app-shell/appearance/openmausbot-app-themes'
 import { PluginThemeSwatch, ThemeColorSwatch } from '../../../plugins/page/PluginThemeSwatch'
 import {
   isPluginTerminalThemeSelected,
@@ -172,7 +173,7 @@ export function AppearanceThemeSlotSelect({
   updateSettings: (updates: Partial<GlobalSettings>) => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const allThemes = usePluginThemes()
+  const allThemes = withOpenMausBotAppThemes(usePluginThemes())
   const themes = allThemes.filter((theme) => theme.base === base)
   const catalog = useCatalogAppThemes(base, allThemes, settings.pluginSystemEnabled === true)
   const pluginTerminalThemes = usePluginTerminalThemes()
@@ -308,7 +309,7 @@ export function CodeEditorThemeSelect({
   updateSettings: (updates: Partial<GlobalSettings>) => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const themes = usePluginThemes()
+  const themes = withOpenMausBotAppThemes(usePluginThemes())
   const selected = findCodeEditorTheme(
     base === 'dark' ? settings.editorThemeDark : settings.editorThemeLight,
     themes

@@ -55,7 +55,7 @@ export function CommentMarkdownDocumentCode({
   return (
     <code
       dir="ltr"
-      className="rounded bg-accent px-1.5 py-0.5 font-mono text-[0.92em] [overflow-wrap:anywhere]"
+      className="rounded-sm border border-border/40 bg-muted/75 px-1.5 py-px font-mono text-[0.86em] [overflow-wrap:anywhere]"
     >
       {children}
     </code>

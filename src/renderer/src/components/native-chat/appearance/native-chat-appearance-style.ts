@@ -173,15 +173,15 @@ function applyTerminalChatColors(
     })
   }
   Object.assign(style, {
-    '--chat-canvas-mix': '0%',
+    '--chat-canvas-mix': light ? '3.5%' : '0%',
     '--chat-faint-mix': `${CHAT_FAINT_MIX[light ? 'light' : 'dark']}%`,
     '--chat-user-mix': light ? '4%' : '7%',
     '--chat-user-border-mix': light ? '7%' : '6%',
     '--chat-code-mix': light ? '2%' : '3.5%',
     '--chat-code-base': light ? 'var(--chat-canvas)' : 'transparent',
-    '--chat-inline-code-mix': light ? '4%' : '6%',
+    '--chat-inline-code-mix': light ? '5%' : '6%',
     '--chat-inline-code-base': light ? 'var(--chat-canvas)' : 'transparent',
-    '--chat-inline-code-border-mix': light ? '9%' : '8%',
+    '--chat-inline-code-border-mix': light ? '3%' : '6%',
     '--chat-composer-mix': light ? '0%' : '4%',
     '--chat-composer-base': light ? 'var(--chat-canvas)' : 'transparent',
     '--chat-composer-border-mix': light ? '11%' : '9%',
@@ -210,7 +210,7 @@ export function nativeChatAppearanceStyle(
   )
   const proseLineHeightPx =
     appearance.lineHeight === DEFAULT_NATIVE_CHAT_LINE_HEIGHT
-      ? lineHeightPx
+      ? Math.round(fontSize * 1.75)
       : Math.round(fontSize * appearance.lineHeight)
   const font = buildFontFamily(settings?.terminalFontFamily ?? '')
   const codeFont = matching ? font : resolveEditorFontStack(settings)

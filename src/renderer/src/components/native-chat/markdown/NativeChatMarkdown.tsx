@@ -153,12 +153,12 @@ function containsImage(children: ReactNode): boolean {
 // renderer gives them leading-relaxed), 10px between blocks and 3px between items at 13px.
 const NATIVE_CHAT_TEXT_BLOCK_COMPONENTS: CommentMarkdownExtension['components'] = {
   p: ({ node, children }) => (
-    <p dir={markdownNodeDirection(node)} className="my-2.5 first:mt-0 last:mb-0">
+    <p dir={markdownNodeDirection(node)} className="my-3 first:mt-0 last:mb-0">
       {children}
     </p>
   ),
   ul: ({ node, children }) => (
-    <MarkdownList tag="ul" node={node} className="my-2.5 ms-5 list-disc space-y-0.75">
+    <MarkdownList tag="ul" node={node} kvFactSheet className="my-2.5 ms-5 list-disc space-y-1.5">
       {children}
     </MarkdownList>
   ),
@@ -167,7 +167,7 @@ const NATIVE_CHAT_TEXT_BLOCK_COMPONENTS: CommentMarkdownExtension['components'] 
       tag="ol"
       node={node}
       start={start}
-      className="my-2.5 ms-5 list-decimal space-y-0.75"
+      className="my-2.5 ms-5 list-decimal space-y-1.5"
     >
       {children}
     </MarkdownList>

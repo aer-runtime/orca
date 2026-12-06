@@ -17,6 +17,7 @@ import { useAppStore } from '../../index'
 import { useSettingsDarkTheme } from '@/hooks/theme/use-document-dark-theme'
 import { pluginAppThemeSlotUpdate } from '../../../../../shared/plugins/appearance/plugin-theme-settings'
 import { isPluginContentSwitchedOff } from '../../../../../shared/plugins/plugin-system-settings'
+import { isOpenMausBotAppThemeId } from '../../../app-shell/appearance/openmausbot-app-themes'
 
 const appThemes = createPluginContentListStore<PluginThemeRegistration>({
   kind: 'themes',
@@ -57,7 +58,10 @@ export function usePluginAppThemeSync(): void {
   const updateSettings = useAppStore((s) => s.updateSettings)
   const dark = useSettingsDarkTheme()
   const selected = (dark ? settings?.pluginAppThemeDark : settings?.pluginAppThemeLight) ?? null
-  const disabled = !selected || isPluginContentSwitchedOff(settings ?? undefined, selected)
+  const disabled =
+    !selected ||
+    (!isOpenMausBotAppThemeId(selected) &&
+      isPluginContentSwitchedOff(settings ?? undefined, selected))
 
   useEffect(() => {
     const cached = readCachedPluginAppTheme()
