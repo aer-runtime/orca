@@ -89,10 +89,22 @@ export function normalizeLoadedGlobalSettings(
     ...parsed.settings?.voice,
     ...migrateDictationShortcutMode(parsed.settings)
   }
-  const matchTerminalSidebarInputs = {
+  const rawSidebarInputs = {
     pluginAppThemeLight: pluginOwnedSettings.pluginAppThemeLight,
     pluginAppThemeDark: pluginOwnedSettings.pluginAppThemeDark,
     leftSidebarAppearanceMode: parsed.settings?.leftSidebarAppearanceMode
+  }
+  const hasLegacySidebar = hasLegacyMatchTerminalSidebar(rawSidebarInputs)
+  const migratedT3LightTheme =
+    parsed.settings?.t3StardustDefaultedOn !== true &&
+    !pluginOwnedSettings.pluginAppThemeLight &&
+    !hasLegacySidebar
+      ? ({ pluginAppThemeLight: 'plugin:orca.openmausbot/t3-stardust' } as const)
+      : {}
+  const matchTerminalSidebarInputs = {
+    ...rawSidebarInputs,
+    pluginAppThemeLight:
+      migratedT3LightTheme.pluginAppThemeLight ?? pluginOwnedSettings.pluginAppThemeLight
   }
   const loadedTaskViewPreset: unknown = parsed.settings?.defaultTaskViewPreset
 
@@ -175,14 +187,9 @@ export function normalizeLoadedGlobalSettings(
     ),
     terminalCustomThemes: normalizeTerminalCustomThemes(parsed.settings?.terminalCustomThemes),
     ...pluginOwnedSettings,
-    ...(parsed.settings?.t3StardustDefaultedOn !== true && !pluginOwnedSettings.pluginAppThemeLight
-      ? { pluginAppThemeLight: 'plugin:orca.openmausbot/t3-stardust' as const }
-      : {}),
+    ...migratedT3LightTheme,
     t3StardustDefaultedOn: true,
-    ...syncLegacyMatchTerminalSidebar(
-      matchTerminalSidebarInputs,
-      hasLegacyMatchTerminalSidebar(matchTerminalSidebarInputs)
-    ),
+    ...syncLegacyMatchTerminalSidebar(matchTerminalSidebarInputs, hasLegacySidebar),
     appIcon: normalizeAppIconId(parsed.settings?.appIcon),
     mobilePairingCustomAddress,
     mobilePairingCustomAddresses,
