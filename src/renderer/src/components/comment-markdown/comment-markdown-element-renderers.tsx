@@ -50,10 +50,19 @@ const COMPACT_HEADING_COMPONENTS: Pick<Components, 'h1' | 'h2' | 'h3' | 'h4' | '
 }
 
 const DOCUMENT_HEADING_COMPONENTS: Pick<Components, 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'> = {
-  h1: documentHeading('h1', 'mb-2 mt-4 text-[18px] font-semibold leading-tight first:mt-0'),
-  h2: documentHeading('h2', 'mb-2 mt-4 text-[16px] font-semibold leading-tight first:mt-0'),
-  h3: documentHeading('h3', 'mb-2 mt-3 text-[15px] font-semibold leading-tight first:mt-0'),
-  h4: documentHeading('h4', 'mb-1 mt-3 font-semibold first:mt-0'),
+  h1: documentHeading(
+    'h1',
+    'mb-2.5 mt-5 border-b border-border/50 pb-1.5 text-[18px] font-semibold tracking-tight leading-tight first:mt-0'
+  ),
+  h2: documentHeading(
+    'h2',
+    'mb-2 mt-4 border-t border-border/40 pt-3 text-[16px] font-semibold tracking-tight leading-tight first:mt-0 first:border-t-0 first:pt-0'
+  ),
+  h3: documentHeading(
+    'h3',
+    "mb-1.5 mt-3.5 flex items-center gap-2 text-[15px] font-semibold tracking-tight leading-tight first:mt-0 before:inline-block before:h-3.5 before:w-1 before:shrink-0 before:rounded-full before:bg-muted-foreground/45 before:content-['']"
+  ),
+  h4: documentHeading('h4', 'mb-1 mt-3 font-semibold tracking-tight first:mt-0'),
   h5: documentHeading('h5', 'mb-1 mt-3 font-semibold first:mt-0'),
   h6: documentHeading('h6', 'mb-1 mt-3 font-semibold first:mt-0')
 }
@@ -315,7 +324,7 @@ export function createDocumentCommentMarkdownComponents(
       ) : (
         <blockquote
           dir={dir}
-          className="my-3 border-s-2 border-border/70 ps-3 text-muted-foreground"
+          className="my-3 rounded-e-md border-s-2 border-border/80 bg-muted/25 py-1.5 pe-3 ps-3 text-muted-foreground"
         >
           {children}
         </blockquote>
@@ -324,10 +333,10 @@ export function createDocumentCommentMarkdownComponents(
     img: ({ alt, src }) => <DocumentMarkdownImage alt={alt} src={src} onLinkClick={onLinkClick} />,
     // Contain document GFM tables even in wider dashboard dialogs.
     table: ({ node, children }) => (
-      <div className="my-3 max-w-full overflow-x-auto rounded-md border border-border/60">
+      <div className="my-3 max-w-full overflow-x-auto rounded-lg border border-border/60 shadow-xs">
         <table
           dir={markdownNodeDirection(node)}
-          className="min-w-full border-collapse text-[13px] [&_td]:border [&_td]:border-border/50 [&_td]:px-2 [&_td]:py-1.5 [&_th]:border [&_th]:border-border/50 [&_th]:bg-muted/60 [&_th]:px-2 [&_th]:py-1.5 [&_th]:text-start [&_th]:font-semibold"
+          className="min-w-full border-separate border-spacing-0 text-[13px] tabular-nums [&_tbody_tr:hover_td]:bg-accent/35 [&_tbody_tr:last-child_td]:border-b-0 [&_tbody_tr:nth-child(even)_td]:bg-muted/20 [&_td]:border-b [&_td]:border-e [&_td]:border-border/40 [&_td]:px-3 [&_td]:py-2 [&_td]:transition-colors [&_td:last-child]:border-e-0 [&_th]:border-b [&_th]:border-e [&_th]:border-border/50 [&_th]:bg-muted/60 [&_th]:px-3 [&_th]:py-2 [&_th]:text-start [&_th]:font-semibold [&_th:last-child]:border-e-0"
         >
           {children}
         </table>
