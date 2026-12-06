@@ -1,5 +1,6 @@
 import React from 'react'
 import { isTrustedCompactImageSrc } from './comment-markdown-sanitize'
+import type { Element } from 'hast'
 import type { Components } from 'react-markdown'
 import { NATIVE_CHAT_FILE_HREF_PREFIX } from '../../../../shared/native-chat/file-access/native-chat-href-routing'
 import {
@@ -257,6 +258,31 @@ export function createCompactCommentMarkdownComponents(
   } satisfies Components
 }
 
+function isOneRowKpiStatTable(node: Element | undefined): boolean {
+  if (!node || node.tagName !== 'table') {
+    return false
+  }
+  const sections = node.children.filter((child): child is Element => child.type === 'element')
+  const thead = sections.find((section) => section.tagName === 'thead')
+  const tbody = sections.find((section) => section.tagName === 'tbody')
+  if (!thead || !tbody) {
+    return false
+  }
+  const headRows = thead.children.filter(
+    (child): child is Element => child.type === 'element' && child.tagName === 'tr'
+  )
+  const bodyRows = tbody.children.filter(
+    (child): child is Element => child.type === 'element' && child.tagName === 'tr'
+  )
+  if (headRows.length !== 1 || bodyRows.length !== 1) {
+    return false
+  }
+  const headers = headRows[0].children.filter(
+    (child): child is Element => child.type === 'element' && child.tagName === 'th'
+  )
+  return headers.length >= 2 && headers.length <= 4
+}
+
 export function createDocumentCommentMarkdownComponents(
   onLinkClick?: CommentMarkdownLinkClickHandler,
   renderCodeBlock?: DocumentCodeBlockRenderer,
@@ -340,7 +366,11 @@ export function createDocumentCommentMarkdownComponents(
     img: ({ alt, src }) => <DocumentMarkdownImage alt={alt} src={src} onLinkClick={onLinkClick} />,
     // Contain document GFM tables even in wider dashboard dialogs.
     table: ({ node, children }) => (
-      <div className="my-3.5 max-w-full overflow-x-auto rounded-lg border border-border/65 shadow-xs">
+      <div
+        data-markdown-table-card="true"
+        data-kpi-stat-table={isOneRowKpiStatTable(node) ? 'true' : undefined}
+        className="my-3.5 max-w-full overflow-x-auto rounded-lg border border-border/65 shadow-xs"
+      >
         <table
           dir={markdownNodeDirection(node)}
           className="min-w-full border-separate border-spacing-0 text-[13px] tabular-nums [&_tbody_tr:hover_td]:bg-accent/35 [&_tbody_tr:last-child_td]:border-b-0 [&_tbody_tr:nth-child(even)_td]:bg-muted/20 [&_td]:border-b [&_td]:border-e [&_td]:border-border/40 [&_td]:px-3.5 [&_td]:py-2 [&_td]:transition-colors [&_td:last-child]:border-e-0 [&_th]:border-b [&_th]:border-e [&_th]:border-border/50 [&_th]:bg-muted/55 [&_th]:px-3.5 [&_th]:py-2 [&_th]:text-start [&_th]:text-xs [&_th]:font-semibold [&_th]:tracking-wide [&_th]:text-muted-foreground [&_th:last-child]:border-e-0"

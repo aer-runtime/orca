@@ -1,5 +1,44 @@
 /* Shared markdown also renders sidebar comments, so chat styling stays opt-in. */
+/* Luminous Floating Reply Card (OpenMausBot Island Card aesthetic). */
+.native-chat-appearance [data-native-chat-reply-card] {
+  padding: 1rem 1.25rem;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--chat-source-foreground) 7.5%, transparent);
+  background: var(--chat-source-background);
+  box-shadow:
+    0 1px 2px color-mix(in srgb, black 3.5%, transparent),
+    0 8px 24px -10px color-mix(in srgb, black 6%, transparent);
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.native-chat-appearance [data-native-chat-reply-card]:hover {
+  border-color: color-mix(in srgb, var(--chat-source-foreground) 12%, transparent);
+  box-shadow:
+    0 2px 4px color-mix(in srgb, black 4%, transparent),
+    0 10px 28px -10px color-mix(in srgb, black 8%, transparent);
+}
+
+.native-chat-appearance[data-native-chat-scheme='dark'] [data-native-chat-reply-card] {
+  background: color-mix(in srgb, var(--chat-source-foreground) 3.5%, var(--chat-canvas));
+  border-color: color-mix(in srgb, var(--chat-source-foreground) 9%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, white 5%, transparent),
+    0 2px 10px -2px color-mix(in srgb, black 36%, transparent);
+}
+
+.native-chat-appearance[data-native-chat-scheme='dark'] [data-native-chat-reply-card]:hover {
+  border-color: color-mix(in srgb, var(--chat-source-foreground) 14%, transparent);
+}
+
+.native-chat-appearance [data-native-chat-reply-card]::after {
+  border-radius: 16px;
+}
+
+/* Comfortable 14px editorial prose scale at default 13px text size, scaling cleanly with Settings. */
 .native-chat-markdown {
+  font-size: 1.077em;
   font-variant-numeric: tabular-nums;
 }
 
@@ -20,10 +59,10 @@
   margin-bottom: 0.7rem;
   padding-bottom: 0.45em;
   border-bottom: 1px solid color-mix(in srgb, var(--chat-source-foreground) 12%, transparent);
-  font-size: 1.46em;
-  font-weight: 680;
+  font-size: 1.5em;
+  font-weight: 700;
   line-height: 1.28;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.022em;
   color: var(--chat-foreground-strong);
 }
 
@@ -32,10 +71,10 @@
   margin-bottom: 0.5rem;
   padding-top: 0.75em;
   border-top: 1px solid color-mix(in srgb, var(--chat-source-foreground) 9%, transparent);
-  font-size: 1.23em;
-  font-weight: 640;
+  font-size: 1.25em;
+  font-weight: 660;
   line-height: 1.34;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.016em;
   color: var(--chat-foreground-strong);
 }
 
@@ -48,15 +87,15 @@
 .native-chat-markdown h3 {
   margin-top: 1.15rem;
   margin-bottom: 0.45rem;
-  font-size: 1.08em;
-  font-weight: 620;
+  font-size: 1.1em;
+  font-weight: 640;
   line-height: 1.4;
   letter-spacing: -0.01em;
   color: var(--chat-foreground-strong);
 }
 
 .native-chat-markdown h3::before {
-  width: 3.5px;
+  width: 4px;
   height: 0.95em;
   background: var(--color-theme-accent);
   box-shadow: 0 0 8px color-mix(in srgb, var(--color-theme-accent) 30%, transparent);
@@ -69,7 +108,7 @@
 .native-chat-markdown h4 {
   margin-top: 0.95rem;
   margin-bottom: 0.35rem;
-  font-size: 1em;
+  font-size: 1.02em;
   font-weight: 620;
   color: var(--chat-foreground-strong);
 }
@@ -100,17 +139,17 @@
 /* Structured Key-Value Fact Sheet: top-level bullet list where every item pairs **Key** + value. */
 .native-chat-markdown > ul[data-kv-list='true'] {
   list-style: none;
-  margin: 0.75rem 0;
+  margin: 0.8rem 0;
   padding-inline-start: 0;
-  border: 1px solid color-mix(in srgb, var(--chat-source-foreground) 10%, transparent);
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--chat-source-foreground) 2.2%, var(--chat-canvas));
+  border: 1px solid color-mix(in srgb, var(--chat-source-foreground) 9%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--chat-source-foreground) 2%, var(--chat-canvas));
   overflow: hidden;
 }
 
 .native-chat-markdown > ul[data-kv-list='true'] > li {
   margin: 0;
-  padding: 0.58rem 0.9rem;
+  padding: 0.62rem 0.95rem;
   border-bottom: 1px solid color-mix(in srgb, var(--chat-source-foreground) 6.5%, transparent);
   transition: background-color 140ms ease;
 }
@@ -129,22 +168,22 @@
 
 .native-chat-markdown blockquote:not([data-callout]) {
   margin: 0.9rem 0;
-  padding: 0.65rem 0.95rem;
-  border-radius: 8px;
+  padding: 0.7rem 1rem;
+  border-radius: 10px;
   border: 1px solid
     color-mix(
       in srgb,
       var(--color-theme-accent) 18%,
-      color-mix(in srgb, var(--chat-source-foreground) 9%, transparent)
+      color-mix(in srgb, var(--chat-source-foreground) 8%, transparent)
     );
-  border-inline-start: 3px solid color-mix(in srgb, var(--color-theme-accent) 78%, transparent);
-  background: color-mix(in srgb, var(--color-theme-accent) 4%, var(--chat-canvas));
+  border-inline-start: 3.5px solid color-mix(in srgb, var(--color-theme-accent) 82%, transparent);
+  background: color-mix(in srgb, var(--color-theme-accent) 4.5%, var(--chat-canvas));
   color: var(--chat-foreground);
 }
 
 .native-chat-markdown blockquote:not([data-callout]) > p:first-child code:first-child {
   border-radius: 9999px;
-  padding: 0.1em 0.55em;
+  padding: 0.1em 0.58em;
   font-size: 0.78em;
   font-weight: 620;
   letter-spacing: 0.03em;
@@ -156,33 +195,30 @@
 
 /* A step under body text; em follows Text size the way headings do. */
 .native-chat-markdown table {
-  font-size: 0.9285714286em;
+  font-size: 0.9em;
 }
 
-.native-chat-markdown div:has(> table) {
-  border-color: color-mix(in srgb, var(--chat-source-foreground) 11%, transparent);
-  background: color-mix(in srgb, var(--chat-source-foreground) 1.5%, var(--chat-canvas));
+.native-chat-markdown [data-markdown-table-card='true'] {
+  border-color: color-mix(in srgb, var(--chat-source-foreground) 10%, transparent);
+  background: var(--chat-source-background);
 }
 
-.native-chat-markdown
-  div:has(> table > tbody > tr:only-child):has(> table > thead > tr > th:nth-child(2)):not(
-    :has(> table > thead > tr > th:nth-child(5))
-  ) {
-  border-top: 2px solid color-mix(in srgb, var(--color-theme-accent) 78%, transparent);
+.native-chat-markdown [data-kpi-stat-table='true'] {
+  border-top: 2px solid color-mix(in srgb, var(--color-theme-accent) 80%, transparent);
 }
 
 .native-chat-markdown table th {
-  background: color-mix(in srgb, var(--chat-source-foreground) 4.5%, var(--chat-canvas));
+  background: color-mix(in srgb, var(--chat-source-foreground) 4%, var(--chat-canvas));
   color: var(--chat-foreground-faint);
-  border-color: color-mix(in srgb, var(--chat-source-foreground) 9%, transparent);
+  border-color: color-mix(in srgb, var(--chat-source-foreground) 8.5%, transparent);
 }
 
 .native-chat-markdown table td {
-  border-color: color-mix(in srgb, var(--chat-source-foreground) 6.5%, transparent);
+  border-color: color-mix(in srgb, var(--chat-source-foreground) 6%, transparent);
 }
 
 .native-chat-markdown table tbody tr:nth-child(even) td {
-  background: color-mix(in srgb, var(--chat-source-foreground) 1.8%, transparent);
+  background: color-mix(in srgb, var(--chat-source-foreground) 1.6%, transparent);
 }
 
 .native-chat-markdown table tbody tr:hover td {
@@ -221,10 +257,9 @@
 
 .native-chat-markdown code {
   border: 1px solid var(--chat-inline-code-border-color);
-  border-radius: 5px;
+  border-radius: 6px;
   background: var(--chat-inline-code-surface);
-  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--chat-source-foreground) 4.5%, transparent);
-  padding: 0.08em 0.38em;
+  padding: 0.1em 0.42em;
   color: var(--chat-inline-code-foreground, var(--chat-code-foreground));
   font-size: var(--chat-inline-code-ratio, 0.8571428571em);
   font-weight: 500;

@@ -94,6 +94,7 @@ export function NativeChatAssistantMessageRow({
       data-native-chat-message-id={showControls && words.length > 0 ? message.id : undefined}
       data-native-chat-message-author={message.role === 'assistant' ? 'agent' : undefined}
       data-native-chat-message-tone={isSystem ? 'faint' : undefined}
+      data-native-chat-reply-card={!isSystem && Boolean(shownWords) ? '' : undefined}
       className={cn(
         'group relative max-w-full select-text text-sm leading-relaxed text-chat-foreground',
         NATIVE_CHAT_ROW_LANDING_RING,

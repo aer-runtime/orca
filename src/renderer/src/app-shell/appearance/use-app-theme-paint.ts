@@ -5,6 +5,7 @@ import { MATCH_TERMINAL_APP_THEME } from '../../../../shared/plugins/appearance/
 import type { PluginThemeRegistration } from '../../../../shared/plugins/artifacts/plugin-theme-artifact'
 import { useAppStore } from '../../store'
 import { usePluginThemeStore, usePluginThemes } from '../../store/plugins/appearance/plugin-themes'
+import { isOpenMausBotAppThemeId, withOpenMausBotAppThemes } from './openmausbot-app-themes'
 import { useDocumentDarkTheme, useSettingsDarkTheme } from '@/hooks/theme/use-document-dark-theme'
 import { useSystemPrefersDark } from '@/hooks/theme/use-system-prefers-dark'
 import {
@@ -72,7 +73,8 @@ export function useAppThemePaint(): AppThemePaintState {
   const selected = useAppStore((s) =>
     requestedDark ? s.settings?.pluginAppThemeDark : s.settings?.pluginAppThemeLight
   )
-  const pluginThemes = usePluginThemes()
+  const rawPluginThemes = usePluginThemes()
+  const pluginThemes = useMemo(() => withOpenMausBotAppThemes(rawPluginThemes), [rawPluginThemes])
   const matchTerminal = selected === MATCH_TERMINAL_APP_THEME
   const terminalTheme = useTerminalAppTheme(matchTerminal)
   // Why find by id: a disabled or removed plugin drops out of the list, which restores built-in colors.
@@ -81,7 +83,7 @@ export function useAppThemePaint(): AppThemePaintState {
   const appTheme = matchTerminal ? terminalTheme : pluginTheme
   // Why Match Terminal needn't wait: it derives from settings alone, not the plugin list.
   const pluginThemesLoaded = usePluginThemeStore((s) => s.loaded)
-  const ready = matchTerminal || pluginThemesLoaded
+  const ready = matchTerminal || pluginThemesLoaded || isOpenMausBotAppThemeId(selected)
   const appPainted = useRef<Readonly<Record<string, string>>>({})
 
   useEffect(() => {
