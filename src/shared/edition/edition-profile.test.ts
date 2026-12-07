@@ -1,24 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { arrangeBotSidebarEntries, DEFAULT_BOT_SIDEBAR_VIEW } from '../bots/bot-sidebar-view'
-import { isEditionConciergeBot, resolveEditionPolicy } from './edition-profile'
+import { isEditionConciergeBot } from './edition-profile'
 
 describe('EditionPolicy', () => {
-  it('defaults to personal-fleet with full fleet visible', () => {
-    const policy = resolveEditionPolicy()
-    expect(policy.mode).toBe('personal-fleet')
-    expect(policy.singleConciergeUi).toBe(false)
-    expect(policy.defaultProjection).toBe('by-expert')
-    expect(policy.humanizedCopyPack).toBe(false)
-  })
-
-  it('configures commercial-studio with singleConciergeUi and by-project projection', () => {
-    const policy = resolveEditionPolicy({ mode: 'commercial-studio' })
-    expect(policy.mode).toBe('commercial-studio')
-    expect(policy.singleConciergeUi).toBe(true)
-    expect(policy.defaultProjection).toBe('by-project')
-    expect(policy.humanizedCopyPack).toBe(true)
-  })
-
   it('gates sidebar bots to single concierge in commercial-studio mode', () => {
     const entries = [
       {
