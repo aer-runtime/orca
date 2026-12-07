@@ -39,6 +39,7 @@ import { isBotBackgroundRun, type BotBackgroundRuns } from './bot-background-run
 import { BotDispatchPlacement } from './bot-chat-dispatches'
 import { chatPaneKey } from '../../shared/agent-session/view/structured-agent-session-projection'
 import { terminalRunChatId } from './bot-chat-tree-rows'
+import { getDefaultProjectBotBindingsStore } from '../persistence/project-bot-bindings-store'
 
 // As the chat tabs name an unnamed chat; a host string, like the tab titles it stands beside.
 const NEW_CHAT_TITLE = 'New chat'
@@ -191,10 +192,15 @@ function botChatBaseChatOfRow(
   const ownerHome = row.homeOf === 'owner'
   const origin = ownerHome ? { origin: 'home' as const } : build.originBySessionId.get(row.id)
   const preview = botChatPreviewText(row.lastSaid ?? row.lastAsked ?? '')
+  const projectId =
+    root?.projectScope?.projectId ??
+    getDefaultProjectBotBindingsStore().findProjectIdBySessionId(row.id) ??
+    undefined
   return {
     chatId: row.id,
     home: ownerHome,
     ...(row.homeOf ? { whoseHome: row.homeOf } : {}),
+    ...(projectId ? { projectId } : {}),
     title: ownerHome
       ? HOME_CHAT_TITLE
       : row.title ||

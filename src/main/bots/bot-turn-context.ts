@@ -81,7 +81,9 @@ export function createBotTurnContext(
   /** Current metadata, so a rename also reaches an already-running chat. */
   currentBotName: (botId: string) => string | null = () => null,
   /** Optional persisted hash store for session resume deduplication across restarts. */
-  sessionHashes: BotTurnHashStore = new BoundedMap<string, BotTurnHashes>({ maxEntries: 2_000 })
+  sessionHashes: BotTurnHashStore = new BoundedMap<string, BotTurnHashes>({ maxEntries: 2_000 }),
+  /** Optional volatile project & worktree tail slot reader (injected per turn only when changed). */
+  projectTailSlot: (sessionId: string) => { key: string; text: string } | null = () => null
 ): BotTurnContext {
   // Per session, in memory: after a host restart, `launched` says what the relaunched agent read.
   const given = new Map<string, Given>()
@@ -186,17 +188,24 @@ export function createBotTurnContext(
       const memoryNow =
         memory !== entry.memory ? botMemoryUpdateText(entry.memoryText, files.memory) : null
       const topicsNow = entry.topics ? botMemoryTopicsUpdateText(entry.topics, topics) : null
-      const others = recent && recent.key !== entry.recentChats ? recent.text : null
+      const tailSlot = projectTailSlot(sessionId)
       const soulNow = soul !== entry.soul ? botSoulUpdateText(files.soul) : null
       // The row names only a file that differs from what the chat last had, not a resume's resend.
-      const hadSoul = entry.soul ?? entry.lastHad.soul
-      const hadMemory = entry.memory ?? entry.lastHad.memory
       const changed: BotContextChange[] = [
-        ...(soul !== hadSoul ? ['soul' as const] : []),
-        ...((memoryNow && memory !== hadMemory) || topicsNow ? ['memory' as const] : [])
+        ...(soul !== (entry.soul ?? entry.lastHad.soul) ? ['soul' as const] : []),
+        ...((memoryNow && memory !== (entry.memory ?? entry.lastHad.memory)) || topicsNow
+          ? ['memory' as const]
+          : [])
       ]
+      const updates = [
+        soulNow,
+        memoryNow,
+        topicsNow,
+        skillsNow?.text,
+        recent && recent.key !== entry.recentChats ? recent.text : null,
+        tailSlot && tailSlot.key !== entry.projectTailSlot ? tailSlot.text : null
+      ].filter(Boolean)
       const workNotes = [work, unanswered?.text].filter(Boolean)
-      const updates = [soulNow, memoryNow, topicsNow, skillsNow?.text, others].filter(Boolean)
       if (updates.length === 0 && !rules && workNotes.length === 0) {
         return withOrcaRules(sessionId, entry, held, null)
       }
@@ -213,6 +222,7 @@ export function createBotTurnContext(
             memoryRecord,
             topics,
             ...(recent ? { recentChats: recent.key } : {}),
+            ...(tailSlot ? { projectTailSlot: tailSlot.key } : {}),
             ...(skillsNow ? { skills: skillsNow.skills } : {})
           })
         )

@@ -17,6 +17,10 @@ import {
 
 import type { AgentSessionLastTurn } from './records/agent-session-last-turn'
 import type { AgentSessionForkedFrom } from './records/agent-session-forked-from'
+import {
+  isSessionProjectScope,
+  type SessionProjectScope
+} from '../../project-bot/project-bot-context-contract'
 export type { AgentSessionForkedFrom }
 import type { ExecutionHostId } from '../../execution-host/execution-host'
 import {
@@ -161,6 +165,8 @@ export type AgentSessionRecord = AgentSessionProviderSwitchFields & {
   forkedFrom?: AgentSessionForkedFrom
   /** Key of the host-owned instructions this provider context was confirmed to hold; absent: unknown. */
   instructionsKey?: string
+  /** Optional project scope tag for project-bound manager side chats (zero DDL; sessionId stays UUID). */
+  projectScope?: SessionProjectScope
   lease: AgentSessionLease
   createdAt: number
   updatedAt: number
@@ -331,6 +337,7 @@ export function isPersistedAgentSessionObservationRecord(
         isAgentSessionConversationName(record.conversationName)) &&
       (record.conversationNameSource === undefined || record.conversationNameSource === 'user') &&
       (record.launchArgs === undefined || isAgentSessionLaunchArgs(record.launchArgs)) &&
+      (record.projectScope === undefined || isSessionProjectScope(record.projectScope)) &&
       hasValidOptionalProviderSwitchFields(record) &&
       !Object.hasOwn(record, 'launchEnv') &&
       isPersistedAgentSessionObservationLease(record.lease) &&

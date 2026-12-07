@@ -92,6 +92,8 @@ export type ProjectConfig = {
   secretDeclarations?: ProjectSecretDeclaration[]
   /** OIDC / vault connector metadata for resolving project secrets without static keys. */
   secretConnectors?: ProjectSecretConnectorsConfig
+  /** Optional default manager bot ID for this project (falls back to global / concierge). */
+  defaultBotId?: string | null
 }
 
 export type ProjectConfigSource = 'project' | 'host' | 'orca.yaml' | 'default'

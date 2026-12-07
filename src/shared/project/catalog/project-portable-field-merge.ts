@@ -61,6 +61,12 @@ function mergeProjectConfigFieldWise(
     baseAt,
     overlayAt
   )
+  const defaultBotId = pickNewerPortableField(
+    base.defaultBotId,
+    overlay.defaultBotId,
+    baseAt,
+    overlayAt
+  )
   if (mcpServers !== undefined) {
     merged.mcpServers = mcpServers
   }
@@ -81,6 +87,9 @@ function mergeProjectConfigFieldWise(
   }
   if (secretConnectors !== undefined) {
     merged.secretConnectors = secretConnectors
+  }
+  if (defaultBotId !== undefined) {
+    merged.defaultBotId = defaultBotId
   }
   return Object.keys(merged).length > 0 ? merged : undefined
 }

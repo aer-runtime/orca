@@ -16,6 +16,7 @@ import { forgetFailedAgentLaunches } from '../../agent-launch/agent-launch-pane-
 import { closeClientHostedBrowserPagesForWorktree } from './removal/worktree-browser-client-page-close'
 import { teardownStops } from './removal/owned-session-teardown-policy'
 import { deleteRemovedOwnerBrowserProfile } from '../browser-host/profiles/managed-browser-profile-removal'
+import { getDefaultProjectTailSlotRegistry } from '../../bots/project-scope/bot-project-tail-slot'
 import type {
   ForceDeleteWorktreeBranchResult,
   RemoveWorktreeResult
@@ -249,6 +250,7 @@ export abstract class OrcaRuntimeWithResolveWorktreeRemovalTarget extends Runtim
     if (teardownStops(entryPoint, 'launch')) {
       forgetFailedAgentLaunches(worktreeId, null)
     }
+    getDefaultProjectTailSlotRegistry().invalidateWorktree(worktreeId)
     if (!teardownStops(entryPoint, 'host-browser')) {
       return
     }

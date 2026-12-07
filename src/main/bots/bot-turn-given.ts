@@ -67,6 +67,8 @@ export type BotTurnGiven = BotTurnSkills &
     topicsAtStart: string | null
     /** The other chats' section the agent was given (its key); null: none yet. */
     recentChats: string | null
+    /** Volatile project & worktree tail slot hash key; null: none yet. */
+    projectTailSlot?: string | null
     /** The record's version when `memory` was set: a change since by another writer is outside. */
     memoryRecord: number
     /** MEMORY.md when the running turn started; null: unchecked, so nothing it holds is the turn's. */
@@ -125,6 +127,7 @@ export function launchedBotTurnGiven(launch: {
     topics: null,
     topicsAtStart: null,
     recentChats: null,
+    projectTailSlot: null,
     memoryRecord: launch.memoryRecord,
     memoryAtStart: null,
     receiptAtStart: null,

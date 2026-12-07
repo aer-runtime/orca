@@ -2,6 +2,7 @@
 import type { Bot } from '../../shared/bot-types'
 import { BoundedMap } from '../../shared/collections/bounded-map'
 import { createDefaultBotTurnHashStore } from './bot-turn-hash-store'
+import { getDefaultProjectTailSlotRegistry } from './project-scope/bot-project-tail-slot'
 import type { KnownPairedBotRoster } from './paired-bot-rosters'
 import type { StructuredAgentSessionRuntimeDeps } from '../runtime/agent-session/installation/structured-agent-session-runtime-contract'
 import { botHomeFolder, localBotHomeFilesystem } from './bot-home'
@@ -147,7 +148,8 @@ export function botStructuredSessionWiring(deps: {
     deps.recentChats,
     deps.unansweredQuestionNote,
     (botId) => botById(botId)?.name ?? null,
-    createDefaultBotTurnHashStore()
+    createDefaultBotTurnHashStore(),
+    (sessionId) => getDefaultProjectTailSlotRegistry().readFormatted(sessionId)
   )
   // The host's bots at install move their saved values out now, not when each next launches.
   if (deps.scrubToolSecrets) {

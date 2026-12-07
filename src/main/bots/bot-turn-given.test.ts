@@ -130,7 +130,7 @@ describe('bot-turn-given soulHash/memoryHash & 24KB catch-up cap (B-04)', () => 
         baseRules
       )
 
-      const recordedKey = ctx1.launchedInstructions('sess-restart')
+      const recordedKey = ctx1.launchedInstructions?.('sess-restart')?.key ?? null
       // Simulate process restart with a fresh store & context pointing to the same file
       const store2 = createPersistentBotTurnHashStore(storePath)
       const ctx2 = createBotTurnContext(
