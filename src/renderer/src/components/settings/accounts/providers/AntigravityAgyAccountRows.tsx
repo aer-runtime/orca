@@ -1,4 +1,4 @@
-import { AlertCircle, Eye, RefreshCw, Save, UserPlus } from 'lucide-react'
+import { Eye, RefreshCw, Save, UserPlus } from 'lucide-react'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import type {
   AntigravityAccountState,
@@ -13,7 +13,12 @@ import type { AntigravityChatSignInControls } from '../../../provider-accounts/u
 import { AccountCard, AccountCardPlaceholder, AccountCardTag } from '../account-card'
 import type { AccountsPanePaused } from '../account-pause-button'
 import { SavedAccountList } from '../provider-account-list'
-import { AntigravitySavedAccountCard } from './AntigravitySavedAccountCard'
+import {
+  ActionError,
+  AntigravityReauthButton,
+  AntigravitySavedAccountCard,
+  DetailLines
+} from './AntigravitySavedAccountCard'
 
 export type AntigravityAccountAction = 'List' | 'ReadCurrent' | 'AddCurrent' | 'Select' | 'Remove'
 
@@ -31,6 +36,7 @@ export function AntigravityAgyAccountRows({
   reorder,
   renamingAccountIds,
   onRename,
+  onConfigureProxy,
   pause,
   signIn
 }: {
@@ -42,6 +48,7 @@ export function AntigravityAgyAccountRows({
   reorder?: (accountIds: string[]) => void
   renamingAccountIds?: ReadonlySet<string>
   onRename?: (account: AntigravityAccountSummary) => void
+  onConfigureProxy?: (account: AntigravityAccountSummary) => void
   pause?: AccountsPanePaused
   /** This host's in-app agy sign-in; absent where Orca can't run it (a WSL distro). */
   signIn?: AntigravityChatSignInControls
@@ -329,6 +336,13 @@ export function AntigravityAgyAccountRows({
                 : launchesUse && active
                   ? t('accounts.antigravity.loginNow', "agy's login right now")
                   : null
+          const reauthForAccount = signIn ? (
+            <AntigravityReauthButton
+              disabled={busy || signIn.signInDisabled}
+              label={t('accounts.antigravity.reauthenticate', 'Re-authenticate')}
+              onClick={() => signIn.reauthAccount(account.id)}
+            />
+          ) : null
           return (
             <AntigravitySavedAccountCard
               key={account.id}
@@ -345,12 +359,13 @@ export function AntigravityAgyAccountRows({
               note={note}
               busy={busy}
               renaming={renamingAccountIds?.has(account.id) === true}
-              signInAgain={signInAgain}
+              signInAgain={reauthForAccount}
               savedAccountFallback={savedAccountFallback}
               t={t}
               onSelect={() => run('Select', account.id)}
               onRemove={() => run('Remove', account.id)}
               onRename={onRename ? () => onRename(account) : undefined}
+              onConfigureProxy={onConfigureProxy ? () => onConfigureProxy(account) : undefined}
             />
           )
         }}
@@ -401,19 +416,5 @@ export function AntigravityAgyAccountRows({
       ) : null}
       {cards.length > 0 ? <div className="space-y-2">{cards}</div> : null}
     </div>
-  )
-}
-
-/** Detail lines that each start on their own line once they don't fit side by side. */
-function DetailLines({ children }: { children: React.ReactNode }): React.JSX.Element {
-  return <span className="flex min-w-0 flex-wrap items-center gap-x-1.5">{children}</span>
-}
-
-function ActionError({ message }: { message: string }): React.JSX.Element {
-  return (
-    <span role="alert" className="flex min-w-0 items-center gap-1.5 text-destructive">
-      <AlertCircle className="size-3 shrink-0" />
-      {message}
-    </span>
   )
 }

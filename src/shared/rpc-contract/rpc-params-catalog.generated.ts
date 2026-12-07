@@ -69,6 +69,10 @@ import {
 } from '../orchestration/orchestration-crew'
 import { PeerRunCancelParams } from '../orchestration/remote-owned-wire'
 import {
+  BotProjectChatEnsureParamsSchema,
+  BotProjectChatListParamsSchema
+} from '../project-bot/project-bot-context-contract'
+import {
   OrcadDeclareClientParamsSchema,
   OrcadPeerDesktopsParamsSchema
 } from '../remote-runtime/orcad-lifecycle/orcad-peer-desktops-contract'
@@ -114,6 +118,7 @@ import {
   AntigravityAccountRenameParams,
   AntigravityAccountReorderParams,
   AntigravityAccountSelectParams,
+  AntigravityAccountSetProxyParams,
   AntigravityAccountTargetParams,
   AntigravityChatApiKeySaveParams,
   AntigravityChatSignInCompleteParams,
@@ -1239,6 +1244,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'accounts.antigravityRename': AntigravityAccountRenameParams,
   'accounts.antigravityReorder': AntigravityAccountReorderParams,
   'accounts.antigravitySelect': AntigravityAccountSelectParams,
+  'accounts.antigravitySetProxy': AntigravityAccountSetProxyParams,
   'accounts.beginClaudeSignIn': BeginClaudeSignInParams,
   'accounts.cancelClaudeSignIn': FinishClaudeSignInParams,
   'accounts.consumeCodexResetCredit': ConsumeCodexResetCreditParams,
@@ -1497,6 +1503,8 @@ export const RPC_PARAMS_BY_METHOD = {
   'bots.offer.reservation': BotOfferKey,
   'bots.offer.reserve': BotRemoteOfferReserve,
   'bots.offer.settle': BotRemoteOfferReceipt,
+  'bots.projectChat.ensure': BotProjectChatEnsureParamsSchema,
+  'bots.projectChat.listByProject': BotProjectChatListParamsSchema,
   'bots.request.outcome': BotRequestOutcomeParams,
   'bots.roster': BotRoster,
   'bots.sendRunAgain': BotRunSendAgainParams,

@@ -107,7 +107,8 @@ function beginAccountSwitch(
           floor === undefined ||
           record.location.executionHostId !== store.hostId ||
           record.location.wslDistro !== null ||
-          turnEndedAt <= floor
+          turnEndedAt <= floor ||
+          (record.provider === 'antigravity' && auto.isSessionAccountPinned?.(record) === true)
         ) {
           return
         }

@@ -9,6 +9,8 @@ import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { readBotChats } from '../runtime/rpc/methods/bots-chats'
 import { readSharedBotChatTreeParts } from './bot-chat-tree-host'
 import { BOT_ORCA_CLI } from './bot-preamble'
+import { filterRecentChatsByProjectScope } from '../../shared/project-bot/resolve-project-default-bot'
+import { getDefaultProjectBotBindingsStore } from '../persistence/project-bot-bindings-store'
 
 export const BOT_RECENT_CHATS = {
   max: 10,
@@ -94,14 +96,20 @@ export async function readBotRecentChats(
     return null
   }
   const rows = await readBotChats(runtime, bot, sessionId)
-  const candidates = rows.map((row): BotRecentChat => ({
-    id: row.id,
-    title: row.title,
-    lastActivityAt: row.lastActivityAt,
-    lastSaid: row.lastSaid,
-    workers: [],
-    self: row.self
-  }))
+  const bindingsStore = getDefaultProjectBotBindingsStore()
+  const currentProjectId = bindingsStore.findProjectIdBySessionId(sessionId)
+  const candidates = filterRecentChatsByProjectScope(
+    rows.map((row) => ({
+      id: row.id,
+      title: row.title,
+      lastActivityAt: row.lastActivityAt,
+      lastSaid: row.lastSaid,
+      workers: [] as readonly string[],
+      self: row.self,
+      projectId: bindingsStore.findProjectIdBySessionId(row.id)
+    })),
+    currentProjectId
+  ).map(({ projectId: _projectId, ...chat }): BotRecentChat => chat)
   const shown = visibleBotRecentChats(candidates, now)
   if (shown.length === 0) {
     return null

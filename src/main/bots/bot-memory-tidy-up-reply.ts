@@ -38,7 +38,8 @@ export function startTidyUpTurn(
           beforeFirstMessage: gate.beforeFirstMessage,
           beforeDelivery: gate.beforeDelivery,
           title: 'Tidy-up',
-          actsFor: { actsFor: [...OWNER_ACTS_FOR] }
+          actsFor: { actsFor: [...OWNER_ACTS_FOR] },
+          lightModel: true
         })
         gate.afterStart()
         return send

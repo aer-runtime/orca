@@ -297,16 +297,61 @@ function inlineRuns(
   return out
 }
 
+function isMeaningfulHastChild(child: ElementContent): boolean {
+  return child.type === 'element' || (child.type === 'text' && child.value.trim().length > 0)
+}
+
+function isStrongElement(child: ElementContent): boolean {
+  return child.type === 'element' && (child.tagName === 'strong' || child.tagName === 'b')
+}
+
+function isKeyValueListItem(item: Element): boolean {
+  const classNames = item.properties.className
+  if (Array.isArray(classNames) && classNames.includes('task-list-item')) {
+    return false
+  }
+  const meaningful = item.children.filter(isMeaningfulHastChild)
+  const first = meaningful[0]
+  if (!first || first.type !== 'element') {
+    return false
+  }
+  if (isStrongElement(first)) {
+    return meaningful.length > 1
+  }
+  if (first.tagName !== 'p') {
+    return false
+  }
+  const paragraphChildren = first.children.filter(isMeaningfulHastChild)
+  const firstInParagraph = paragraphChildren[0]
+  if (!firstInParagraph || !isStrongElement(firstInParagraph)) {
+    return false
+  }
+  return paragraphChildren.length > 1 || meaningful.length > 1
+}
+
+/** True when every list item (at least two) pairs a leading bold key with a value. */
+export function isKeyValueFactSheetList(node: Element | undefined): boolean {
+  if (!node || node.tagName !== 'ul') {
+    return false
+  }
+  const items = node.children.filter(
+    (child): child is Element => child.type === 'element' && child.tagName === 'li'
+  )
+  return items.length >= 2 && items.every(isKeyValueListItem)
+}
+
 export function MarkdownList({
   tag,
   node,
   start,
+  kvFactSheet = false,
   className,
   children
 }: {
   tag: 'ul' | 'ol'
   node?: Element
   start?: number
+  kvFactSheet?: boolean
   className: string
   children?: React.ReactNode
 }): React.JSX.Element {
@@ -321,7 +366,11 @@ export function MarkdownList({
       {content}
     </ol>
   ) : (
-    <ul dir={dir} className={className}>
+    <ul
+      dir={dir}
+      data-kv-list={kvFactSheet && isKeyValueFactSheetList(node) ? 'true' : undefined}
+      className={className}
+    >
       {content}
     </ul>
   )

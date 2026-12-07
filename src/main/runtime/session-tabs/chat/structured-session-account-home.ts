@@ -54,7 +54,16 @@ export abstract class OrcaRuntimeWithStructuredSessionAccountHome extends OrcaRu
             resolveHostStructuredAgentLaunchEnvironment(agent, this.requireStore().getSettings()),
           launchArgs: (agent) =>
             structuredAgentConfiguredArgs(agent, this.requireStore().getSettings()),
-          hostSettings: () => this.requireStore().getSettings()
+          hostSettings: () => this.requireStore().getSettings(),
+          resolvePinnedAntigravityAccountId: (launchLocation) => {
+            if (!launchLocation?.workspaceId) {
+              return null
+            }
+            const bot = this.bots
+              .list()
+              .find((entry) => `folder:${entry.folderWorkspaceId}` === launchLocation.workspaceId)
+            return bot?.antigravityAccountId ?? null
+          }
         }
       )
   }

@@ -244,7 +244,7 @@ export async function startBotSession(
   const permissionMode = bot.permissionMode && newChatPermissionMode(bot.agent, bot.permissionMode)
   // A model the agent no longer lists still goes through: the agent's own failure names it, as for any chat.
   const settings = () => runtime.requireStore().getSettings()
-  const saved = botStartOptions(settings, bot, input.background === true)
+  const saved = botStartOptions(settings, bot, input.background === true, input.lightModel === true)
   const launch = supportedStructuredSeedOptions(bot.agent, saved)
   const dropped = Object.keys(saved).filter((key) => !(key in launch))
   if (dropped.length) {

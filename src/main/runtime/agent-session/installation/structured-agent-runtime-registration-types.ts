@@ -76,6 +76,10 @@ export type StructuredAgentAccountHomeServices = {
   launchArgs: (agent: string) => readonly string[]
   /** This host's saved settings, read per launch. */
   hostSettings: () => AcpHostBackendSettings
+  /** Optional Bot-pinned Antigravity account ID for `location`; null follows host selection. */
+  resolvePinnedAntigravityAccountId?: (
+    location: AgentSessionExecutionLocation | null
+  ) => string | null
 }
 
 /** What a catalog probe is built from: the same runtime resolvers its sessions launch through. */

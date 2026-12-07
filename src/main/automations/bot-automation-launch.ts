@@ -41,6 +41,8 @@ export type BotAutomationSessions = {
       beforeDelivery?: () => boolean
       /** Recorded before the conversation starts. */
       actsFor: BotConversationActsFor
+      /** Force light model / low effort override for background chores. */
+      lightModel?: boolean
     }
   ): Promise<BotRunSend>
   /** One of the agent's chats by its id from `orca bot chats`; when it is gone, the `homeIfGone` Home

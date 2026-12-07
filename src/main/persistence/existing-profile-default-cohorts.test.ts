@@ -780,4 +780,26 @@ describe('existing-profile default cohorts', () => {
     expect(readPersistedState().settings.showMobileButton).toBe(false)
     expect(createStore().getSettings().showMobileButton).toBe(false)
   })
+
+  it('defaults light app theme to T3 Stardust once when unset even alongside sidebar normalization', async () => {
+    writeDataFile(
+      legacyProfile({
+        theme: 'system',
+        pluginAppThemeLight: null,
+        leftSidebarAppearanceMode: 'default'
+      })
+    )
+    const firstStore = createStore()
+    expect(firstStore.getSettings()).toMatchObject({
+      pluginAppThemeLight: 'plugin:orca.openmausbot/t3-stardust',
+      t3StardustDefaultedOn: true
+    })
+    firstStore.updateSettings({ pluginAppThemeLight: null })
+    await firstStore.flushAsync()
+    await closeTestStores()
+    expect(createStore().getSettings()).toMatchObject({
+      pluginAppThemeLight: null,
+      t3StardustDefaultedOn: true
+    })
+  })
 })

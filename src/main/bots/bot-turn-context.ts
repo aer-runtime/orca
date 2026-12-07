@@ -1,9 +1,9 @@
 // A running bot chat hears of outside memory changes and receipts its own committed writes.
 import { join } from 'node:path'
+import { BoundedMap } from '../../shared/collections/bounded-map'
 import type { AgentJournalMessageItem } from '../../shared/agent-session/journal/agent-session-journal-types'
 import { botMemoryChange, isEmptyBotMemoryChange } from '../../shared/bot-memory-lines'
 import {
-  type BotMemoryTopics,
   botMemoryTopicsKey,
   botMemoryTopicsUpdateText,
   botMemoryUpdateText,
@@ -24,7 +24,13 @@ import {
 import type { BotTurnContext, BotFirstRun, Held } from './bot-turn-context-types'
 import type { StructuredAgentSessionTurnContextPlan as TurnPlan } from '../native-chat/agent-session-wire/structured-agent-session-turn-context'
 import { botLaunchedInstructions, withBotRulesUpdate } from './bot-turn-rules-update'
-import { type BotTurnGiven as Given, launchedBotTurnGiven } from './bot-turn-given'
+import {
+  type BotTurnGiven as Given,
+  type BotTurnHashStore,
+  type BotTurnHashes,
+  launchedBotTurnGiven,
+  updateBotTurnGiven
+} from './bot-turn-given'
 import { writesHomeFile } from './bot-turn-source'
 import {
   besideTurn,
@@ -73,17 +79,16 @@ export function createBotTurnContext(
   /** Idle work for this chat and, outside automation runs, its owner-question reminders. */
   unansweredQuestionNote: BotTurnNoteRead = async () => null,
   /** Current metadata, so a rename also reaches an already-running chat. */
-  currentBotName: (botId: string) => string | null = () => null
+  currentBotName: (botId: string) => string | null = () => null,
+  /** Optional persisted hash store for session resume deduplication across restarts. */
+  sessionHashes: BotTurnHashStore = new BoundedMap<string, BotTurnHashes>({ maxEntries: 2_000 }),
+  /** Optional volatile project & worktree tail slot reader (injected per turn only when changed). */
+  projectTailSlot: (sessionId: string) => { key: string; text: string } | null = () => null
 ): BotTurnContext {
-  const readTopics = (folder: string): Promise<BotMemoryTopics> => readBotMemoryTopics(fs, folder)
   // Per session, in memory: after a host restart, `launched` says what the relaunched agent read.
   const given = new Map<string, Given>()
-  const update = (sessionId: string, fields: Partial<Omit<Given, 'botId' | 'folder'>>): void => {
-    const entry = given.get(sessionId)
-    if (entry) {
-      given.set(sessionId, { ...entry, ...fields })
-    }
-  }
+  const update = (sessionId: string, fields: Partial<Omit<Given, 'botId' | 'folder'>>): void =>
+    updateBotTurnGiven(given, sessionHashes, sessionId, fields)
   /** A project linked or unlinked since launch makes the list the agent should have now. */
   const relinked = async (sessionId: string, entry: Given): Promise<Given> => {
     const next = await relinkedSkills(linkedSkills, sessionId, entry)
@@ -100,21 +105,21 @@ export function createBotTurnContext(
   return {
     launched: (sessionId, botId, folder, files, delivered, orcaRules) => {
       record.started(botId, files.memory)
-      given.set(
-        sessionId,
-        launchedBotTurnGiven({
-          botId,
-          folder,
-          files,
-          delivered,
-          memoryRecord: record.version(botId),
-          skillProjects: linkedProjectsKey(linkedSkills.launchScanned(sessionId)),
-          orcaRules,
-          prior: given.get(sessionId)
-        })
-      )
+      const next = launchedBotTurnGiven({
+        botId,
+        folder,
+        files,
+        delivered,
+        memoryRecord: record.version(botId),
+        skillProjects: linkedProjectsKey(linkedSkills.launchScanned(sessionId)),
+        orcaRules,
+        prior: given.get(sessionId),
+        persistedHashes: sessionHashes.get(sessionId)
+      })
+      given.set(sessionId, next)
+      sessionHashes.set(sessionId, { soulHash: next.soulHash, memoryHash: next.memoryHash })
       // What memory/ held at launch is what the agent can have read; a turn before this lands takes it.
-      void readTopics(folder).then((topics) => {
+      void readBotMemoryTopics(fs, folder).then((topics) => {
         if (given.get(sessionId)?.topics === null) {
           update(sessionId, { topics })
         }
@@ -137,7 +142,7 @@ export function createBotTurnContext(
       const [entry, memory, topics, unanswered] = await Promise.all([
         relinked(sessionId, stored),
         fs.readText(join(stored.folder, 'MEMORY.md')),
-        readTopics(stored.folder),
+        readBotMemoryTopics(fs, stored.folder),
         unansweredQuestionNote(sessionId, stored.botId, message).catch(() => null)
       ])
       update(sessionId, {
@@ -165,7 +170,7 @@ export function createBotTurnContext(
         relinked(sessionId, stored),
         readBotHomeFiles(fs, stored.folder),
         workNote(sessionId, message).catch(() => null),
-        readTopics(stored.folder),
+        readBotMemoryTopics(fs, stored.folder),
         recentChats(stored.botId, sessionId).catch(() => null),
         unansweredQuestionNote(sessionId, stored.botId, message, clientMessageId).catch(() => null)
       ])
@@ -183,17 +188,24 @@ export function createBotTurnContext(
       const memoryNow =
         memory !== entry.memory ? botMemoryUpdateText(entry.memoryText, files.memory) : null
       const topicsNow = entry.topics ? botMemoryTopicsUpdateText(entry.topics, topics) : null
-      const others = recent && recent.key !== entry.recentChats ? recent.text : null
+      const tailSlot = projectTailSlot(sessionId)
       const soulNow = soul !== entry.soul ? botSoulUpdateText(files.soul) : null
       // The row names only a file that differs from what the chat last had, not a resume's resend.
-      const hadSoul = entry.soul ?? entry.lastHad.soul
-      const hadMemory = entry.memory ?? entry.lastHad.memory
       const changed: BotContextChange[] = [
-        ...(soul !== hadSoul ? ['soul' as const] : []),
-        ...((memoryNow && memory !== hadMemory) || topicsNow ? ['memory' as const] : [])
+        ...(soul !== (entry.soul ?? entry.lastHad.soul) ? ['soul' as const] : []),
+        ...((memoryNow && memory !== (entry.memory ?? entry.lastHad.memory)) || topicsNow
+          ? ['memory' as const]
+          : [])
       ]
+      const updates = [
+        soulNow,
+        memoryNow,
+        topicsNow,
+        skillsNow?.text,
+        recent && recent.key !== entry.recentChats ? recent.text : null,
+        tailSlot && tailSlot.key !== entry.projectTailSlot ? tailSlot.text : null
+      ].filter(Boolean)
       const workNotes = [work, unanswered?.text].filter(Boolean)
-      const updates = [soulNow, memoryNow, topicsNow, skillsNow?.text, others].filter(Boolean)
       if (updates.length === 0 && !rules && workNotes.length === 0) {
         return withOrcaRules(sessionId, entry, held, null)
       }
@@ -210,6 +222,7 @@ export function createBotTurnContext(
             memoryRecord,
             topics,
             ...(recent ? { recentChats: recent.key } : {}),
+            ...(tailSlot ? { projectTailSlot: tailSlot.key } : {}),
             ...(skillsNow ? { skills: skillsNow.skills } : {})
           })
         )
@@ -254,7 +267,7 @@ export function createBotTurnContext(
             const edited = turnRows(journal, turnId, turn).some(
               ({ body }) => body.kind === 'tool-call' || body.kind === 'diff'
             )
-            const topics = edited ? await readTopics(entry.folder) : new Map()
+            const topics = edited ? await readBotMemoryTopics(fs, entry.folder) : new Map()
             // memory/ by the MEMORY.md rule, with no record: the turn's own when it ran alone, from
             // the files the agent had at its start.
             const hadTopics = given.get(sessionId)?.topics

@@ -55,6 +55,8 @@ export type BotChatTreeChat = {
   originLabel?: string
   /** Another person's Home Chat, by their name; the row draws a house. Absent from older hosts. */
   homeOf?: string
+  /** Optional project scope ID for project-bound manager side chats. Absent from older hosts. */
+  projectId?: string
   live: 'replying' | 'needs-you' | 'idle'
   /** The session running the chat now, when a /clear moved it past `chatId`: its status is keyed
    *  by this id. Absent from older hosts. */

@@ -31,6 +31,7 @@ import {
   type GitExec
 } from '../../git/worktrees/checkout/branch-rename'
 import type { resolveCommitMessageSettings as resolveTextGenerationParams } from '../../text-generation/commit-message-text-generation'
+import { lightGenerationParamsFor } from '../../bots/bot-start-options'
 import type { CommitMessageAgentEnvironmentResolvers } from '../../text-generation/execution/commit-message-agent-environment'
 import type { AgentGenerationFailureOutput } from '../../text-generation/failures/agent-failure-output'
 import { resolveGenerationTarget } from './first-work-generation-target'
@@ -213,7 +214,7 @@ async function runAutoRename(
     deps.setRenameError(worktreeId, resolvedParams.error)
     return failed(`no generation agent: ${resolvedParams.error}`, true)
   }
-  const params = resolvedParams.params
+  const params = lightGenerationParamsFor(resolvedParams.params)
 
   const resolved = await resolveFirstWorkContext(source, attempt)
   if (resolved.kind === 'outcome') {

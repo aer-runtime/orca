@@ -1,4 +1,47 @@
 /* Shared markdown also renders sidebar comments, so chat styling stays opt-in. */
+/* Luminous Floating Reply Card (OpenMausBot Island Card aesthetic). */
+.native-chat-appearance [data-native-chat-reply-card] {
+  padding: 1rem 1.25rem;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--chat-source-foreground) 7.5%, transparent);
+  background: var(--chat-source-background);
+  box-shadow:
+    0 1px 2px color-mix(in srgb, black 3.5%, transparent),
+    0 8px 24px -10px color-mix(in srgb, black 6%, transparent);
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.native-chat-appearance [data-native-chat-reply-card]:hover {
+  border-color: color-mix(in srgb, var(--chat-source-foreground) 12%, transparent);
+  box-shadow:
+    0 2px 4px color-mix(in srgb, black 4%, transparent),
+    0 10px 28px -10px color-mix(in srgb, black 8%, transparent);
+}
+
+.native-chat-appearance[data-native-chat-scheme='dark'] [data-native-chat-reply-card] {
+  background: color-mix(in srgb, var(--chat-source-foreground) 3.5%, var(--chat-canvas));
+  border-color: color-mix(in srgb, var(--chat-source-foreground) 9%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, white 5%, transparent),
+    0 2px 10px -2px color-mix(in srgb, black 36%, transparent);
+}
+
+.native-chat-appearance[data-native-chat-scheme='dark'] [data-native-chat-reply-card]:hover {
+  border-color: color-mix(in srgb, var(--chat-source-foreground) 14%, transparent);
+}
+
+.native-chat-appearance [data-native-chat-reply-card]::after {
+  border-radius: 16px;
+}
+
+/* Comfortable 14px editorial prose scale at default 13px text size, scaling cleanly with Settings. */
+.native-chat-markdown {
+  font-size: 1.077em;
+  font-variant-numeric: tabular-nums;
+}
+
 /* Bold and headings stand out by weight alone, in the text color around them (body text in
    replies, the bubble's color in user messages); a theme may still color bold. :where keeps this
    below the link-label rule, so bold link text takes the link color. */
@@ -12,29 +55,194 @@
 }
 
 .native-chat-markdown h1 {
-  font-size: 1.2857142857em;
+  margin-top: 1.35rem;
+  margin-bottom: 0.7rem;
+  padding-bottom: 0.45em;
+  border-bottom: 1px solid color-mix(in srgb, var(--chat-source-foreground) 12%, transparent);
+  font-size: 1.5em;
+  font-weight: 700;
+  line-height: 1.28;
+  letter-spacing: -0.022em;
+  color: var(--chat-foreground-strong);
 }
 
 .native-chat-markdown h2 {
-  font-size: 1.1428571429em;
+  margin-top: 1.35rem;
+  margin-bottom: 0.5rem;
+  padding-top: 0.75em;
+  border-top: 1px solid color-mix(in srgb, var(--chat-source-foreground) 9%, transparent);
+  font-size: 1.25em;
+  font-weight: 660;
+  line-height: 1.34;
+  letter-spacing: -0.016em;
+  color: var(--chat-foreground-strong);
+}
+
+.native-chat-markdown hr + h2 {
+  margin-top: 0.85rem;
+  padding-top: 0;
+  border-top: 0;
 }
 
 .native-chat-markdown h3 {
-  font-size: 1.0714285714em;
+  margin-top: 1.15rem;
+  margin-bottom: 0.45rem;
+  font-size: 1.1em;
+  font-weight: 640;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+  color: var(--chat-foreground-strong);
+}
+
+.native-chat-markdown h3::before {
+  width: 4px;
+  height: 0.95em;
+  background: var(--color-theme-accent);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--color-theme-accent) 30%, transparent);
+}
+
+.native-chat-markdown hr + h3 {
+  margin-top: 0.75rem;
+}
+
+.native-chat-markdown h4 {
+  margin-top: 0.95rem;
+  margin-bottom: 0.35rem;
+  font-size: 1.02em;
+  font-weight: 620;
+  color: var(--chat-foreground-strong);
+}
+
+.native-chat-markdown > :first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.native-chat-markdown hr {
+  height: 1px;
+  border: 0;
+  margin-block: 1.25rem;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--chat-source-foreground) 15%, transparent) 16%,
+    color-mix(in srgb, var(--chat-source-foreground) 15%, transparent) 84%,
+    transparent
+  );
+}
+
+.native-chat-markdown :is(ul, ol) > li::marker {
+  color: var(--chat-foreground-faint);
+}
+
+/* Structured Key-Value Fact Sheet: top-level bullet list where every item pairs **Key** + value. */
+.native-chat-markdown > ul[data-kv-list='true'] {
+  list-style: none;
+  margin: 0.8rem 0;
+  padding-inline-start: 0;
+  border: 1px solid color-mix(in srgb, var(--chat-source-foreground) 9%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--chat-source-foreground) 2%, var(--chat-canvas));
+  overflow: hidden;
+}
+
+.native-chat-markdown > ul[data-kv-list='true'] > li {
+  margin: 0;
+  padding: 0.62rem 0.95rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--chat-source-foreground) 6.5%, transparent);
+  transition: background-color 140ms ease;
+}
+
+.native-chat-markdown > ul[data-kv-list='true'] > li:hover {
+  background: color-mix(in srgb, var(--chat-source-foreground) 3%, transparent);
+}
+
+.native-chat-markdown > ul[data-kv-list='true'] > li:last-child {
+  border-bottom: 0;
+}
+
+.native-chat-markdown > ul[data-kv-list='true'] > li > :last-child {
+  margin-bottom: 0;
+}
+
+.native-chat-markdown blockquote:not([data-callout]) {
+  margin: 0.9rem 0;
+  padding: 0.7rem 1rem;
+  border-radius: 10px;
+  border: 1px solid
+    color-mix(
+      in srgb,
+      var(--color-theme-accent) 18%,
+      color-mix(in srgb, var(--chat-source-foreground) 8%, transparent)
+    );
+  border-inline-start: 3.5px solid color-mix(in srgb, var(--color-theme-accent) 82%, transparent);
+  background: color-mix(in srgb, var(--color-theme-accent) 4.5%, var(--chat-canvas));
+  color: var(--chat-foreground);
+}
+
+.native-chat-markdown blockquote:not([data-callout]) > p:first-child code:first-child {
+  border-radius: 9999px;
+  padding: 0.1em 0.58em;
+  font-size: 0.78em;
+  font-weight: 620;
+  letter-spacing: 0.03em;
+  color: var(--color-theme-accent);
+  border-color: color-mix(in srgb, var(--color-theme-accent) 26%, transparent);
+  background: color-mix(in srgb, var(--color-theme-accent) 10%, transparent);
+  box-shadow: none;
 }
 
 /* A step under body text; em follows Text size the way headings do. */
 .native-chat-markdown table {
-  font-size: 0.9285714286em;
+  font-size: 0.9em;
+}
+
+.native-chat-markdown [data-markdown-table-card='true'] {
+  border-color: color-mix(in srgb, var(--chat-source-foreground) 10%, transparent);
+  background: var(--chat-source-background);
+}
+
+.native-chat-markdown [data-kpi-stat-table='true'] {
+  border-top: 2px solid color-mix(in srgb, var(--color-theme-accent) 80%, transparent);
+}
+
+.native-chat-markdown table th {
+  background: color-mix(in srgb, var(--chat-source-foreground) 4%, var(--chat-canvas));
+  color: var(--chat-foreground-faint);
+  border-color: color-mix(in srgb, var(--chat-source-foreground) 8.5%, transparent);
+}
+
+.native-chat-markdown table td {
+  border-color: color-mix(in srgb, var(--chat-source-foreground) 6%, transparent);
+}
+
+.native-chat-markdown table tbody tr:nth-child(even) td {
+  background: color-mix(in srgb, var(--chat-source-foreground) 1.6%, transparent);
+}
+
+.native-chat-markdown table tbody tr:hover td {
+  background: color-mix(in srgb, var(--color-theme-accent) 5%, transparent);
+}
+
+.native-chat-markdown table td[style*='text-align: right'],
+.native-chat-markdown table td[style*='text-align:right'] {
+  font-weight: 560;
+  color: var(--chat-foreground-strong);
 }
 
 .native-chat-markdown a {
   word-break: normal;
   overflow-wrap: anywhere;
   color: var(--chat-link);
-  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-decoration-color: color-mix(in srgb, currentColor 34%, transparent);
   /* Clears descenders; on file-link code chips it deliberately lands on the bottom border. */
-  text-underline-offset: 0.25em;
+  text-underline-offset: 0.26em;
+  transition: text-decoration-color 150ms ease;
+}
+
+.native-chat-markdown a:hover {
+  text-decoration-color: currentColor;
 }
 
 /* File links wrap inline code, so formatted labels follow the link color. */
@@ -49,11 +257,17 @@
 
 .native-chat-markdown code {
   border: 1px solid var(--chat-inline-code-border-color);
-  border-radius: var(--radius-sm, 0.375rem);
+  border-radius: 6px;
   background: var(--chat-inline-code-surface);
-  padding: 0.0625rem 0.3125rem;
+  padding: 0.1em 0.42em;
   color: var(--chat-inline-code-foreground, var(--chat-code-foreground));
   font-size: var(--chat-inline-code-ratio, 0.8571428571em);
+  font-weight: 500;
+}
+
+.native-chat-markdown :is(h1, h2, h3, h4) code {
+  font-size: 0.84em;
+  font-weight: 500;
 }
 
 .native-chat-markdown pre:not([data-native-chat-code-content]) {
@@ -67,15 +281,137 @@
   border: none;
   border-radius: 0;
   background: transparent;
+  box-shadow: none;
   padding: 0;
   color: inherit;
   font-size: inherit;
+  font-weight: inherit;
 }
 
 [data-native-chat-message-tone='faint']
   .native-chat-markdown
   :is(h1, h2, h3, h4, h5, h6, [role='heading'], strong, a, code, pre) {
   color: inherit;
+}
+
+[data-native-chat-message-tone='faint'] .native-chat-markdown h3::before {
+  background: currentColor;
+  opacity: 0.45;
+  box-shadow: none;
+}
+
+/* OpenMausBot Scheme 5 · T3 极简星尘 (日间) · v3 */
+:root[data-openmausbot-theme='t3-stardust'] .native-chat-appearance {
+  --chat-canvas: #f8f9fa;
+}
+
+:root[data-openmausbot-theme='t3-stardust'] [data-native-chat-root] {
+  background-color: #f8f9fa;
+  background-image:
+    radial-gradient(960px 460px at 50% -12%, rgba(255, 255, 255, 0.92), transparent 70%),
+    radial-gradient(640px 360px at 92% 6%, rgba(255, 86, 48, 0.035), transparent 68%);
+}
+
+:root[data-openmausbot-theme='t3-stardust'] .native-chat-appearance [data-native-chat-reply-card] {
+  padding: 1.375rem 1.625rem;
+  border-radius: 18px;
+  border: 1px solid rgba(15, 23, 42, 0.068);
+  background: linear-gradient(180deg, #ffffff 0%, #fcfdfe 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 1px 2px rgba(15, 23, 42, 0.03),
+    0 4px 12px -2px rgba(15, 23, 42, 0.045),
+    0 14px 32px -12px rgba(15, 23, 42, 0.08);
+}
+
+:root[data-openmausbot-theme='t3-stardust']
+  .native-chat-appearance
+  [data-native-chat-reply-card]:hover {
+  border-color: rgba(15, 23, 42, 0.095);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    0 2px 4px rgba(15, 23, 42, 0.035),
+    0 8px 18px -4px rgba(15, 23, 42, 0.06),
+    0 18px 40px -14px rgba(15, 23, 42, 0.11);
+}
+
+:root[data-openmausbot-theme='t3-stardust']
+  .native-chat-appearance
+  [data-native-chat-reply-card]::after {
+  border-radius: 20px;
+}
+
+:root[data-openmausbot-theme='t3-stardust'] .native-chat-markdown {
+  font-size: 1.135em;
+  color: #24292f;
+}
+
+:root[data-openmausbot-theme='t3-stardust'] .native-chat-markdown h1 {
+  font-size: 1.62em;
+  font-weight: 740;
+  color: #111827;
+  border-bottom-color: rgba(15, 23, 42, 0.075);
+}
+
+:root[data-openmausbot-theme='t3-stardust'] .native-chat-markdown h2 {
+  font-size: 1.29em;
+  font-weight: 690;
+  color: #111827;
+  border-top-color: rgba(15, 23, 42, 0.068);
+}
+
+:root[data-openmausbot-theme='t3-stardust'] .native-chat-markdown h3 {
+  font-size: 1.05em;
+  font-weight: 680;
+  color: #111827;
+}
+
+:root[data-openmausbot-theme='t3-stardust'] .native-chat-markdown h3::before {
+  width: 4px;
+  height: 15px;
+  background: linear-gradient(180deg, #ff6b4a 0%, #ff5630 100%);
+  box-shadow: 0 1px 4px rgba(255, 86, 48, 0.3);
+}
+
+:root[data-openmausbot-theme='t3-stardust'] .native-chat-markdown code {
+  background-color: #eef0f3;
+  color: #1e293b;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow:
+    inset 0 1px 1.5px rgba(15, 23, 42, 0.06),
+    0 1px 0 rgba(255, 255, 255, 0.94);
+  font-size: 0.855em;
+}
+
+:root[data-openmausbot-theme='t3-stardust'] .native-chat-markdown blockquote:not([data-callout]) {
+  background-color: #f8fafc;
+  border-color: rgba(15, 23, 42, 0.075);
+  border-inline-start: 3.5px solid #ff5630;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 2px 8px -4px rgba(15, 23, 42, 0.06);
+}
+
+:root[data-openmausbot-theme='t3-stardust']
+  .native-chat-markdown
+  blockquote:not([data-callout])
+  > p:first-child
+  code:first-child {
+  background-color: #fff1ee;
+  color: #b32e12;
+  border-color: rgba(255, 86, 48, 0.24);
+  box-shadow: none;
+}
+
+:root[data-openmausbot-theme='t3-stardust'] .native-chat-markdown [data-kpi-stat-table='true'] {
+  border-top: 2px solid #ff5630;
+  background-color: #f6f8fb;
+}
+
+:root[data-openmausbot-theme='t3-stardust'] .native-chat-markdown > ul[data-kv-list='true'] {
+  background-color: #f5f7fa;
+  border-color: rgba(15, 23, 42, 0.075);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.94);
 }
 
 /* Fade new words/blocks in place, preserving line geometry. */

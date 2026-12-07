@@ -8,6 +8,8 @@ export type BotSessionStart = {
   message?: { text: string; clientMessageId: string; run?: BotRunFields }
   /** Background work that cancels instead of installing the host once it is shutting down. */
   refuseDuringShutdown?: true
+  /** Force light model / low effort override for background chores (tidy-up, look-around). */
+  lightModel?: boolean
 } & (
   | {
       background: true

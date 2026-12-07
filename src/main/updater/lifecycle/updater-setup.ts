@@ -194,7 +194,9 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
       })
     }
 
-    if (!app.isPackaged) {
+    const isLocalBrandedBuild =
+      typeof ORCA_BRAND_APP_ID !== 'undefined' && ORCA_BRAND_APP_ID !== 'com.stablyai.orca'
+    if (!app.isPackaged || isLocalBrandedBuild) {
       return
     }
 

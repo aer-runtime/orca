@@ -9,3 +9,9 @@ declare const ORCA_DIAGNOSTICS_TOKEN_URL: string | null
 
 // Full commit the build was made from (`git rev-parse HEAD`); official skill installs pin to it.
 declare const ORCA_BUILD_COMMIT: string
+
+// Brand & edition compile-time constants (defaulting to official Orca / personal-fleet when unset).
+declare const ORCA_BRAND_PRODUCT_NAME: string
+declare const ORCA_BRAND_APP_ID: string
+declare const ORCA_EDITION_MODE: 'personal-fleet' | 'commercial-studio'
+declare const ORCA_CLOUD_CONTROL_PLANE_URL: string | null

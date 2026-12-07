@@ -1,4 +1,9 @@
 import type { WorkspaceViewChoice } from '../workspace-view/workspace-view-options'
+import {
+  isEditionConciergeBot,
+  resolveEditionPolicy,
+  type EditionPolicy
+} from '../edition/edition-profile'
 
 // Ids and meanings match the projects' Sort by; desktop and phone localize the labels.
 export const BOT_SIDEBAR_SORT_CHOICES = [
@@ -70,7 +75,10 @@ export function withoutSharedBots<E extends { kind: 'bot' | 'group' }>(
 }
 
 type ArrangedEntry =
-  | { kind: 'bot'; bot: { name: string; paused: boolean; createdAt?: unknown } }
+  | {
+      kind: 'bot'
+      bot: { id?: string; name: string; folder?: string; paused: boolean; createdAt?: unknown }
+    }
   | { kind: 'group'; group: { name: string; createdAt?: unknown } }
 
 export type BotSidebarEntryActivity = {
@@ -92,7 +100,11 @@ export function botSidebarEntryRecency(entry: ArrangedEntry, activityAt: number)
 export function arrangeBotSidebarEntries<E extends ArrangedEntry>(
   entries: readonly E[],
   view: BotSidebarView,
-  activityOf: (entry: E) => BotSidebarEntryActivity
+  activityOf: (entry: E) => BotSidebarEntryActivity,
+  editionPolicy: Pick<
+    EditionPolicy,
+    'singleConciergeUi' | 'conciergeBotId'
+  > = resolveEditionPolicy()
 ): E[] {
   // Groups are rooms the owner made on purpose; only bots pause or sleep.
   const activities = new Map<E, BotSidebarEntryActivity>()
@@ -107,7 +119,12 @@ export function arrangeBotSidebarEntries<E extends ArrangedEntry>(
   const shown = entries.filter(
     (entry) =>
       entry.kind !== 'bot' ||
-      ((!view.hidePausedBots || !entry.bot.paused) &&
+      ((!editionPolicy.singleConciergeUi ||
+        isEditionConciergeBot(
+          { id: entry.bot.id ?? entry.bot.name, name: entry.bot.name, folder: entry.bot.folder },
+          editionPolicy
+        )) &&
+        (!view.hidePausedBots || !entry.bot.paused) &&
         (!view.hideSleepingBots || !activity(entry).asleep))
   )
   if (view.sortBy === 'manual') {

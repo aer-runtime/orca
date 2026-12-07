@@ -92,15 +92,13 @@ export function prepareLoadedProfileSettings(
     parsed.settings
   )
   const migratedPluginSystemEnabled = normalizePluginSystemEnabledDefaultOn(parsed.settings)
-  if (parsed.settings?.pluginSystemDefaultedOn !== true) {
-    markNeedsSave()
-  }
-  // normalizeLoadedGlobalSettings applies the WSL hosts default-on rollout; persist its guard.
-  if (parsed.settings?.experimentalWslHostsDefaultedOn !== true) {
-    markNeedsSave()
-  }
-  // normalizeLoadedGlobalSettings applies the usage-limit continue flip; this saves its stamp.
-  if (parsed.settings?.nativeChatAutoContinueAfterUsageLimitDefaultedOn !== true) {
+  // Persist one-shot default-on rollout stamps applied by normalizeLoadedGlobalSettings.
+  if (
+    parsed.settings?.pluginSystemDefaultedOn !== true ||
+    parsed.settings?.experimentalWslHostsDefaultedOn !== true ||
+    parsed.settings?.nativeChatAutoContinueAfterUsageLimitDefaultedOn !== true ||
+    parsed.settings?.t3StardustDefaultedOn !== true
+  ) {
     markNeedsSave()
   }
   const migratedNestedWorkerMaxDepth = migrateNestedWorkerMaxDepthDefault(parsed.settings)

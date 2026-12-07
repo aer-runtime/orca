@@ -1,5 +1,7 @@
 // A host's structured-session wiring for bots: preambles, own tools, the turn context, and look-around turns.
 import type { Bot } from '../../shared/bot-types'
+import { createDefaultBotTurnHashStore } from './bot-turn-hash-store'
+import { createProjectTailSlotReader } from './project-scope/bot-project-tail-slot'
 import type { KnownPairedBotRoster } from './paired-bot-rosters'
 import type { StructuredAgentSessionRuntimeDeps } from '../runtime/agent-session/installation/structured-agent-session-runtime-contract'
 import { botHomeFolder, localBotHomeFilesystem } from './bot-home'
@@ -96,15 +98,14 @@ export function botStructuredSessionWiring(deps: {
     | 'readOnlySession'
     | 'quietTurnEnd'
     | 'isBotHome'
+    | 'resolveSessionPinnedAntigravityAccount'
   >
 > {
   const lookup = createBotLookupIndex(() => deps.store().getBots?.() ?? [])
   const botById = (botId: string): Bot | undefined => lookup.byId(botId)
   /** Only a new bot's Chat runs first run; its automations and threads run in the same home without. */
-  const inFirstRun = (botId: string, sessionId: string): boolean => {
-    const bot = botById(botId)
-    return bot?.firstRun === true && bot.chatSessionId === sessionId
-  }
+  const inFirstRun = (botId: string, sessionId: string): boolean =>
+    botById(botId)?.firstRun === true && botById(botId)?.chatSessionId === sessionId
   /** The projects each session's launch scanned, so a later link is told apart from them. */
   const launchScans = new Map<string, readonly string[] | null>()
   /** The tools each chat's running agent launched with; a chat with none here never refreshes.
@@ -145,11 +146,13 @@ export function botStructuredSessionWiring(deps: {
     },
     deps.recentChats,
     deps.unansweredQuestionNote,
-    (botId) => botById(botId)?.name ?? null
+    (botId) => botById(botId)?.name ?? null,
+    createDefaultBotTurnHashStore(),
+    createProjectTailSlotReader(deps.store)
   )
   // The host's bots at install move their saved values out now, not when each next launches.
-  const scrub = deps.scrubToolSecrets
-  if (scrub) {
+  if (deps.scrubToolSecrets) {
+    const scrub = deps.scrubToolSecrets
     void Promise.allSettled((deps.botsAtInstall ?? []).map((bot) => scrub(bot))).then((results) => {
       for (const result of results) {
         if (result.status === 'rejected') {
@@ -315,6 +318,8 @@ export function botStructuredSessionWiring(deps: {
           : null,
     quietTurnEnd: (sessionId, outcome, usageLimited) =>
       deps.lookAround.lookTurnIsQuiet(sessionId, outcome, usageLimited === true),
-    isBotHome: (workspaceId) => lookup.byHome(workspaceId) !== null
+    isBotHome: (workspaceId) => lookup.byHome(workspaceId) !== null,
+    resolveSessionPinnedAntigravityAccount: (record) =>
+      record.provider === 'antigravity' ? (botOfRecord(record)?.antigravityAccountId ?? null) : null
   }
 }

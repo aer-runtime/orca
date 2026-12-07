@@ -12,11 +12,31 @@ import { randomUUID } from 'node:crypto'
 import { agentSessionProviderHandleChainHead } from '../../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle'
 import { createStructuredAgentSessionOperationId } from '../../../../shared/agent-session/lifecycle/operations/structured-agent-session-mutation'
 import { agentSessionAccountHomesEqual } from '../../../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
+import type { AgentSessionContextUsage } from '../../../../shared/agent-session/conversation-context/agent-session-context-usage'
+import { shouldCompactActiveTurn } from '../../../acp/turns/acp-compaction-turn'
 
 const ONE_HOUR_MS = 60 * 60_000
 // A timer that wakes late (after sleep) must still leave time to resume a stopped agent.
 const LATEST_START_BEFORE_EXPIRY_MS = 2 * 60_000
 const IDLE_COMPACTION_CALLER = { callerKey: 'trusted-local:idle-compaction' }
+const ACTIVE_COMPACTION_PROVIDERS = new Set(['antigravity', 'codex'])
+
+function isActiveCompactionProvider(provider: string | undefined): boolean {
+  return provider !== undefined && ACTIVE_COMPACTION_PROVIDERS.has(provider)
+}
+
+export function activeCompactionDue(
+  provider: string | undefined,
+  turnId: string,
+  usage: AgentSessionContextUsage | undefined,
+  options?: { thresholdTokens?: number; windowRatio?: number }
+): boolean {
+  return (
+    isActiveCompactionProvider(provider) &&
+    !turnId.startsWith('compact:') &&
+    shouldCompactActiveTurn(usage, options)
+  )
+}
 
 /** The main thread's prompt cache as its last request left it; it lives from `requestedAt`. */
 export type AgentSessionPromptCacheClock = {
@@ -69,7 +89,11 @@ export function startStructuredAgentSessionIdleCompaction(
       : null
   }
 
-  const stillIdle = async (sessionId: string, turnId: string): Promise<boolean> => {
+  const stillIdle = async (
+    sessionId: string,
+    turnId: string,
+    mode: 'idle-cache' | 'active-turn'
+  ): Promise<boolean> => {
     const context = ctx()
     const { store, usageLimitAutoContinue } = context.deps
     const record = store.getRecord(sessionId)
@@ -104,9 +128,19 @@ export function startStructuredAgentSessionIdleCompaction(
       turn?.turnId !== turnId ||
       turn.state !== 'completed' ||
       pending.length > 0 ||
-      queued.length > 0 ||
+      queued.length > 0
+    ) {
+      return false
+    }
+    if (mode === 'idle-cache') {
       // Claude's own auto-compact is off: this person doesn't want compaction they didn't ask for.
-      (used?.kind === 'report' && used.autoCompactAtTokens === undefined)
+      if (used?.kind === 'report' && used.autoCompactAtTokens === undefined) {
+        return false
+      }
+    } else if (
+      !activeCompactionDue(record.provider, turnId, turn.contextUsage, {
+        thresholdTokens: context.deps.idleCompaction?.activeThresholdTokens?.()
+      })
     ) {
       return false
     }
@@ -146,16 +180,24 @@ export function startStructuredAgentSessionIdleCompaction(
     const due = enabled()
       ? idleCompactionDue(ctx().deps.adapter.promptCacheClock?.(sessionId) ?? null)
       : null
-    if (!due || tooLate(due.expiresAt)) {
+    const record = enabled() && !due ? ctx().deps.store.getRecord(sessionId) : null
+    const activeEligible =
+      !due &&
+      record !== null &&
+      !turnId.startsWith('compact:') &&
+      isActiveCompactionProvider(record?.provider)
+    if ((!due || tooLate(due.expiresAt)) && !activeEligible) {
       return
     }
+    const mode: 'idle-cache' | 'active-turn' = due ? 'idle-cache' : 'active-turn'
     const armed = conversation(sessionId)
-    const wanted = () => enabled() && !tooLate(due.expiresAt) && conversation(sessionId) === armed
+    const wanted = () =>
+      enabled() && (due ? !tooLate(due.expiresAt) : true) && conversation(sessionId) === armed
     const fire = async () => {
       timers.delete(sessionId)
       try {
         // Ask again after the reads: the chat, the setting or the host may have moved meanwhile.
-        if (!wanted() || !(await stillIdle(sessionId, turnId)) || !wanted()) {
+        if (!wanted() || !(await stillIdle(sessionId, turnId, mode)) || !wanted()) {
           return
         }
         // Before sending: the compaction may start running before the send returns.
@@ -168,7 +210,8 @@ export function startStructuredAgentSessionIdleCompaction(
         warn('idle compaction was not sent', sessionId, error)
       }
     }
-    const timer = setTimeout(() => void fire(), Math.max(0, due.dueAt - ctx().now()))
+    const delayMs = due ? Math.max(0, due.dueAt - ctx().now()) : 0
+    const timer = setTimeout(() => void fire(), delayMs)
     timer.unref?.()
     timers.set(sessionId, timer)
   }

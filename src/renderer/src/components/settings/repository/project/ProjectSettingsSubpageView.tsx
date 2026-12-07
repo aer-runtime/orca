@@ -38,6 +38,7 @@ import {
   type SecretProviderDialogKind
 } from './ProjectSecretConnectorsSection'
 import { ProjectSecretsSection } from './ProjectSecretsSection'
+import { ProjectDefaultBotSection } from './ProjectDefaultBotSection'
 import type { ProjectSettingsSubpage } from './ProjectSettingsHub'
 
 type ProjectSettingsSubpageViewProps = {
@@ -222,6 +223,7 @@ export function ProjectSettingsSubpageView(
     case 'agents':
       content = (
         <SettingsGroup title={t('settings.project.hub.agents', 'Agent trust & browser')}>
+          <ProjectDefaultBotSection project={project} updateProject={props.updateProject} />
           <RepositoryAgentTrustSection repo={repo} updateRepo={updateSelectedRepo} forceVisible />
           <RepositoryBrowserProfileSection
             repo={repo}

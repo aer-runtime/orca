@@ -57,6 +57,8 @@ export type ThemeLook = {
 // Popular community palettes Orca ships; Match Terminal turns each into a whole-app theme.
 const TERMINAL_LOOKS: Record<ThemeLookBase, readonly string[]> = {
   dark: [
+    'Moonlight Slate',
+    'Twilight Velvet',
     'Catppuccin Mocha',
     'Tokyo Night',
     'Dracula',
@@ -68,6 +70,9 @@ const TERMINAL_LOOKS: Record<ThemeLookBase, readonly string[]> = {
     'Solarized Dark'
   ],
   light: [
+    'T3 Stardust',
+    'Washi Celadon',
+    'Stripe Parchment',
     'Catppuccin Latte',
     'Rose Pine Dawn',
     'Tokyo Night Light',

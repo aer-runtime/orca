@@ -26,7 +26,11 @@ describe('chat inline math beside currency', () => {
     ],
     [String.raw`$5 \text{a {b {c}} mol}$`, [String.raw`5 \text{a {b {c}} mol}`]],
     ['$5 mol x^2$', []],
-    ['$5 for x_1 and ($y$)', ['y']]
+    ['$5 for x_1 and ($y$)', ['y']],
+    ['单价 $1,500，其中 $x > 0$', ['x > 0']],
+    [String.raw`预算 $500。见 $\alpha > 0$`, [String.raw`\alpha > 0`]],
+    ['花费 $50元，其中 $y = 2x$', ['y = 2x']],
+    [String.raw`$5 \text{元}$`, [String.raw`5 \text{元}`]]
   ])('%s', (source, expected) => {
     expect(inlineMath(source)).toEqual(expected)
   })

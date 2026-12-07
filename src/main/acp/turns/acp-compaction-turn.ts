@@ -1,9 +1,10 @@
 // Consume /compact output; select its one result: an ordinary provider failure or the command's own row.
 
 import { agentSessionCompactCommandText } from '../../../shared/agent-session/conversation-context/agent-session-conversation-command'
-import type {
-  AgentSessionContextUsage,
-  AgentSessionContextUsed
+import {
+  contextTokensFromUsage,
+  type AgentSessionContextUsage,
+  type AgentSessionContextUsed
 } from '../../../shared/agent-session/conversation-context/agent-session-context-usage'
 import { providerDiagnostic } from '../../../shared/agent-session/failures/agent-session-failure'
 import { agentSessionFailureWords } from '../../../shared/agent-session/failures/agent-session-failure-words'
@@ -203,4 +204,82 @@ export function acpCompactionEnd(
 
 function compactedUsage(tokens: number | undefined, at: number): AgentSessionContextUsed {
   return tokens === undefined ? { kind: 'unknown', capturedAt: at } : acpUsedEstimate(tokens, at)
+}
+
+export const DEFAULT_ACTIVE_COMPACT_TOKENS = 140_000
+export const DEFAULT_ACTIVE_COMPACT_WINDOW_RATIO = 0.65
+
+const positiveNumber = (value: number | undefined): value is number =>
+  typeof value === 'number' && Number.isFinite(value) && value > 0
+
+export function activeCompactionThreshold(
+  windowTokens?: number,
+  options?: { thresholdTokens?: number; windowRatio?: number }
+): number {
+  const threshold = positiveNumber(options?.thresholdTokens)
+    ? options.thresholdTokens
+    : DEFAULT_ACTIVE_COMPACT_TOKENS
+  const ratio =
+    positiveNumber(options?.windowRatio) && options.windowRatio <= 1
+      ? options.windowRatio
+      : DEFAULT_ACTIVE_COMPACT_WINDOW_RATIO
+  if (positiveNumber(windowTokens)) {
+    return Math.max(1, Math.min(Math.floor(threshold), Math.floor(windowTokens * ratio)))
+  }
+  return Math.max(1, Math.floor(threshold))
+}
+
+export function contextUsageTokens(
+  usage: AgentSessionContextUsage | undefined
+): { usedTokens: number; windowTokens?: number } | null {
+  const used = usage?.used
+  if (!used || used.kind === 'unknown') {
+    return null
+  }
+  const fallbackWindow = positiveNumber(usage.window?.tokens) ? usage.window.tokens : undefined
+  if (used.kind === 'report') {
+    const windowTokens = positiveNumber(used.windowTokens) ? used.windowTokens : fallbackWindow
+    return {
+      usedTokens: used.usedTokens,
+      ...(windowTokens === undefined ? {} : { windowTokens })
+    }
+  }
+  if (used.kind === 'estimate') {
+    return {
+      usedTokens: contextTokensFromUsage(used.usage),
+      ...(fallbackWindow === undefined ? {} : { windowTokens: fallbackWindow })
+    }
+  }
+  if (fallbackWindow === undefined) {
+    return null
+  }
+  return {
+    usedTokens: Math.round((used.percentage / 100) * fallbackWindow),
+    windowTokens: fallbackWindow
+  }
+}
+
+export function shouldCompactActiveTurn(
+  usage: AgentSessionContextUsage | undefined,
+  options?: { thresholdTokens?: number; windowRatio?: number }
+): boolean {
+  const used = usage?.used
+  if (!used || used.kind === 'unknown') {
+    return false
+  }
+  const measured = contextUsageTokens(usage)
+  if (!measured) {
+    if (used.kind === 'percentage') {
+      const ratio =
+        positiveNumber(options?.windowRatio) && options.windowRatio <= 1
+          ? options.windowRatio
+          : DEFAULT_ACTIVE_COMPACT_WINDOW_RATIO
+      return used.percentage >= ratio * 100
+    }
+    return false
+  }
+  if (measured.usedTokens <= 0) {
+    return false
+  }
+  return measured.usedTokens >= activeCompactionThreshold(measured.windowTokens, options)
 }
