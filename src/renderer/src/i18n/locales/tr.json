@@ -15320,6 +15320,9 @@
             "optional": "içindeki yer tutuculardan biri boşsa bu bölüm gösterilmez",
             "namedUsagePools": "adlandırılmış kullanım havuzları, örn. Antigravity ve Cursor plan havuzları"
           }
+        },
+        "DeepSeekAccountsSection": {
+          "usingEnvOnHostHelp": "Orca, DEEPSEEK_API_KEY değişkenini {{host}} ortamından okur. Bunun yerine aşağıda kaydedeceğiniz anahtarı kullanabilirsiniz."
         }
       },
       "right": {
@@ -26419,16 +26422,6 @@
       "linkedCount_other": "{{count}} bağlantılı",
       "linkedCount_one": "{{count}} bağlantılı",
       "labels": "Etiketler: {{labels}}",
-      "peek": {
-        "closed": "kapatıldı",
-        "open": "açık",
-        "merged": "merge edildi",
-        "draft": "taslak",
-        "failing": "başarısız",
-        "running": "beklemede",
-        "cancelled": "iptal edildi",
-        "passing": "başarılı"
-      },
       "addEmoji": "Emoji ekle",
       "addEmojiTooltip": "Emoji ekle (veya : yaz)",
       "noEmojiFound": "Emoji bulunamadı"
