@@ -64,15 +64,15 @@ function bot(soul: string, memory: string) {
   }
 }
 
-it('a resumed agent is sent its files again, and the row names only a file that changed', async () => {
+it('a resumed agent skips unchanged files via hash deduplication, and resends only changed or unknown files', async () => {
   const chat = bot('Be brief.', '- 2026-11-01 ships on Fridays')
   await chat.started()
   expect(await chat.turn()).toEqual({ soulSent: false, named: [] })
   await chat.resumed()
-  // Never taken, so the next resume sends the files again.
-  expect(await chat.turn(false)).toEqual({ soulSent: true, named: [] })
+  // Unchanged on resume: hash matches, so SOUL.md / MEMORY.md are not resent.
+  expect(await chat.turn(false)).toEqual({ soulSent: false, named: [] })
   await chat.resumed()
-  expect(await chat.turn()).toEqual({ soulSent: true, named: [] })
+  expect(await chat.turn()).toEqual({ soulSent: false, named: [] })
 
   // Edited while the agent was stopped; a turn nobody took doesn't use the row up.
   chat.write('SOUL.md', 'Be brief. And kind.')
@@ -82,9 +82,9 @@ it('a resumed agent is sent its files again, and the row names only a file that 
   expect(await chat.turn()).toEqual({ soulSent: true, named: ['soul'] })
   chat.write('MEMORY.md', '- 2026-11-01 ships on Fridays\n- 2026-11-02 likes tea')
   await chat.resumed()
-  expect(await chat.turn()).toEqual({ soulSent: true, named: ['memory'] })
+  expect(await chat.turn()).toEqual({ soulSent: false, named: ['memory'] })
 
-  // An Orca restart forgets what the chat had.
+  // Without persisted hashes (first-time unsent / fresh store), resume sends both files.
   const restarted = bot('Be brief.', '- 2026-11-01 ships on Fridays')
   await restarted.resumed()
   expect(await restarted.turn()).toEqual({ soulSent: true, named: ['soul', 'memory'] })

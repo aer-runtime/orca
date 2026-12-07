@@ -1,9 +1,9 @@
 // A running bot chat hears of outside memory changes and receipts its own committed writes.
 import { join } from 'node:path'
+import { BoundedMap } from '../../shared/collections/bounded-map'
 import type { AgentJournalMessageItem } from '../../shared/agent-session/journal/agent-session-journal-types'
 import { botMemoryChange, isEmptyBotMemoryChange } from '../../shared/bot-memory-lines'
 import {
-  type BotMemoryTopics,
   botMemoryTopicsKey,
   botMemoryTopicsUpdateText,
   botMemoryUpdateText,
@@ -81,9 +81,8 @@ export function createBotTurnContext(
   /** Current metadata, so a rename also reaches an already-running chat. */
   currentBotName: (botId: string) => string | null = () => null,
   /** Optional persisted hash store for session resume deduplication across restarts. */
-  sessionHashes: BotTurnHashStore = new Map<string, BotTurnHashes>()
+  sessionHashes: BotTurnHashStore = new BoundedMap<string, BotTurnHashes>({ maxEntries: 2_000 })
 ): BotTurnContext {
-  const readTopics = (folder: string): Promise<BotMemoryTopics> => readBotMemoryTopics(fs, folder)
   // Per session, in memory: after a host restart, `launched` says what the relaunched agent read.
   const given = new Map<string, Given>()
   const update = (sessionId: string, fields: Partial<Omit<Given, 'botId' | 'folder'>>): void =>
@@ -118,7 +117,7 @@ export function createBotTurnContext(
       given.set(sessionId, next)
       sessionHashes.set(sessionId, { soulHash: next.soulHash, memoryHash: next.memoryHash })
       // What memory/ held at launch is what the agent can have read; a turn before this lands takes it.
-      void readTopics(folder).then((topics) => {
+      void readBotMemoryTopics(fs, folder).then((topics) => {
         if (given.get(sessionId)?.topics === null) {
           update(sessionId, { topics })
         }
@@ -141,7 +140,7 @@ export function createBotTurnContext(
       const [entry, memory, topics, unanswered] = await Promise.all([
         relinked(sessionId, stored),
         fs.readText(join(stored.folder, 'MEMORY.md')),
-        readTopics(stored.folder),
+        readBotMemoryTopics(fs, stored.folder),
         unansweredQuestionNote(sessionId, stored.botId, message).catch(() => null)
       ])
       update(sessionId, {
@@ -169,7 +168,7 @@ export function createBotTurnContext(
         relinked(sessionId, stored),
         readBotHomeFiles(fs, stored.folder),
         workNote(sessionId, message).catch(() => null),
-        readTopics(stored.folder),
+        readBotMemoryTopics(fs, stored.folder),
         recentChats(stored.botId, sessionId).catch(() => null),
         unansweredQuestionNote(sessionId, stored.botId, message, clientMessageId).catch(() => null)
       ])
@@ -258,7 +257,7 @@ export function createBotTurnContext(
             const edited = turnRows(journal, turnId, turn).some(
               ({ body }) => body.kind === 'tool-call' || body.kind === 'diff'
             )
-            const topics = edited ? await readTopics(entry.folder) : new Map()
+            const topics = edited ? await readBotMemoryTopics(fs, entry.folder) : new Map()
             // memory/ by the MEMORY.md rule, with no record: the turn's own when it ran alone, from
             // the files the agent had at its start.
             const hadTopics = given.get(sessionId)?.topics

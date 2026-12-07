@@ -41,6 +41,6 @@ export function botPreambleConnectors(
       botLinearWorkspaces({ linear: bot.linear ?? null, linearWorkspaces: bot.linearWorkspaces })
         .length > 0,
     google: Boolean(bot.google),
-    composio: Boolean(bot.composio)
+    composio: bot.composio ?? true
   }
 }

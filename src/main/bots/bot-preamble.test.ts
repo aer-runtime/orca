@@ -38,13 +38,13 @@ describe('bot-preamble KV-Cache 3-tier topology & conditional pruning (B-02)', (
     expect(p1.slice(0, split1)).toBe(p2.slice(0, split2))
   })
 
-  it('prunes Slack, Linear, Google, and Composio tool blocks when disconnected', () => {
+  it('prunes Slack and Linear tool blocks when disconnected while retaining Google/Composio setup guidance', () => {
     const full = botRulesBlock('antigravity')
     const pruned = botRulesBlock('antigravity', {
       slack: false,
       linear: false,
       google: false,
-      composio: false
+      composio: true
     })
 
     expect(full).toContain('Slack, as yourself:')
@@ -54,20 +54,20 @@ describe('bot-preamble KV-Cache 3-tier topology & conditional pruning (B-02)', (
 
     expect(pruned).not.toContain('Slack, as yourself:')
     expect(pruned).not.toContain('Linear, as your owner:')
-    expect(pruned).not.toContain('Google: when they ask to connect it')
-    expect(pruned).not.toContain('Composio account')
+    expect(pruned).toContain('google-setup')
+    expect(pruned).toContain('Composio account')
 
     const fullBytes = Buffer.byteLength(full, 'utf8')
     const prunedBytes = Buffer.byteLength(pruned, 'utf8')
-    expect(prunedBytes).toBeLessThan(fullBytes - 2_000)
+    expect(prunedBytes).toBeLessThan(fullBytes - 1_800)
   })
 
-  it('derives connector flags from bot record fields', () => {
+  it('derives connector flags from bot record fields without dropping composio', () => {
     expect(botPreambleConnectors({ slack: null, linear: null, google: false })).toEqual({
       slack: false,
       linear: false,
       google: false,
-      composio: false
+      composio: true
     })
     expect(
       botPreambleConnectors({
@@ -79,7 +79,7 @@ describe('bot-preamble KV-Cache 3-tier topology & conditional pruning (B-02)', (
       slack: true,
       linear: false,
       google: true,
-      composio: false
+      composio: true
     })
   })
 })

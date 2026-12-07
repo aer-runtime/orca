@@ -71,11 +71,9 @@ const botTools = (c: ResolvedPreambleConnectors): string[] => [
   `- Do something later, on a schedule, or each time something happens (a mention, a new issue, a call to a webhook): \`${BOT_ORCA_CLI} automations trigger-options --bot <your name>\` first, every time, then \`${BOT_ORCA_CLI} automations create --bot <your name> ...\`.`,
   `- A webhook's URL: no command prints it. Your owner copies it with Copy URL on its automation's card in Orca; tell them that. \`${BOT_ORCA_CLI} webhooks list --bot <your name>\` lists your webhooks.`,
   `- An MCP server you don't have (such as Notion's): \`${BOT_ORCA_CLI} bot tools add <its URL or the command that starts it>\`; \`${BOT_ORCA_CLI} bot tools\` lists yours and your owner's. If it signs in in a browser, run \`${BOT_ORCA_CLI} bot tools connect <name>\` and give your owner the page it prints.`,
-  ...(c.google
-    ? [
-        `- Google: when they ask to connect it, run \`${BOT_ORCA_CLI} bot connectors --offer google\`; it uses the Google already set up on this computer. Only for a setup card, or when the offer says Google isn't set up here, read \`${BOT_ORCA_CLI} skills get orca-cli --reference google-setup\` first, every time.`
-      ]
-    : []),
+  c.google
+    ? `- Google: when they ask to connect it, run \`${BOT_ORCA_CLI} bot connectors --offer google\`; it uses the Google already set up on this computer. Only for a setup card, or when the offer says Google isn't set up here, read \`${BOT_ORCA_CLI} skills get orca-cli --reference google-setup\` first, every time.`
+    : `- Google: run \`${BOT_ORCA_CLI} bot connectors --offer google\` to connect it, or read \`${BOT_ORCA_CLI} skills get orca-cli --reference google-setup\` if Google isn't set up here.`,
   ...(c.composio
     ? [
         `- Apps through your owner's Composio account (a Composio setup card, an app Orca doesn't connect itself, or an app's events): \`${BOT_ORCA_CLI} skills get orca-cli --reference composio\` first.`
