@@ -1,12 +1,14 @@
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { createProjectBotBindingsStore } from '../../persistence/project-bot-bindings-store'
 import {
+  createProjectTailSlotReader,
   formatProjectTailSlot,
   projectMemoryShardRelativePath,
-  ProjectTailSlotRegistry
+  ProjectTailSlotRegistry,
+  readOrRestoreProjectTailSlot
 } from './bot-project-tail-slot'
 
 describe('ProjectTailSlotRegistry & ProjectBotBindingsStore', () => {
@@ -65,6 +67,51 @@ describe('ProjectTailSlotRegistry & ProjectBotBindingsStore', () => {
 
       store2.deleteBySessionId('sess-uuid-1234')
       expect(store2.get('proj-1', 'bot-chief')).toBeUndefined()
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('sanitizes path traversal in projectId and restores fallback tail slot on restart', () => {
+    expect(projectMemoryShardRelativePath('../../../etc/passwd')).toBe(
+      'memory/projects/etc_passwd.md'
+    )
+    const registry = new ProjectTailSlotRegistry()
+    expect(registry.readFormatted('sess-restart')).toBeNull()
+    const restored = registry.ensureFallback('sess-restart', 'proj-1', 'Project One')
+    expect(restored.text).toContain('[Project Scope: Project One (id: proj-1)]')
+    expect(restored.text).toContain('[Project Memory Shard: memory/projects/proj-1.md]')
+
+    const viaHelper = readOrRestoreProjectTailSlot(
+      'sess-helper-restart',
+      () => [{ id: 'proj-2', displayName: 'Project Two' }],
+      (id) => (id === 'sess-helper-restart' ? 'proj-2' : null)
+    )
+    expect(viaHelper?.text).toContain('[Project Scope: Project Two (id: proj-2)]')
+    expect(
+      readOrRestoreProjectTailSlot(
+        'sess-unknown',
+        () => [],
+        () => null
+      )
+    ).toBeNull()
+    expect(typeof createProjectTailSlotReader(() => ({ getProjects: () => [] }))).toBe('function')
+  })
+
+  it('recovers gracefully when bindings JSON file is corrupt', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'orca-proj-bot-corrupt-'))
+    const file = join(dir, 'project-bot-bindings.json')
+    try {
+      writeFileSync(file, '{not-valid-json', 'utf8')
+      const store = createProjectBotBindingsStore(file)
+      expect(store.listByProject('proj-1')).toEqual([])
+      store.set({
+        projectId: 'proj-1',
+        botId: 'bot-1',
+        sessionId: 'sess-1',
+        updatedAt: 1700000000000
+      })
+      expect(store.get('proj-1', 'bot-1')?.sessionId).toBe('sess-1')
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }

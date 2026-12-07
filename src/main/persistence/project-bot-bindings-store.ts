@@ -47,6 +47,10 @@ export function createProjectBotBindingsStore(filePath: string | null): ProjectB
     if (previous && previous.sessionId !== binding.sessionId) {
       sessionToKey.delete(previous.sessionId)
     }
+    const previousSessionKey = sessionToKey.get(binding.sessionId)
+    if (previousSessionKey && previousSessionKey !== key) {
+      bindings.delete(previousSessionKey)
+    }
     bindings.set(key, binding)
     sessionToKey.set(binding.sessionId, key)
   }
@@ -73,7 +77,7 @@ export function createProjectBotBindingsStore(filePath: string | null): ProjectB
     }
     try {
       mkdirSync(dirname(filePath), { recursive: true })
-      const tempPath = `${filePath}.${process.pid}.tmp`
+      const tempPath = `${filePath}.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2, 8)}.tmp`
       writeFileSync(tempPath, JSON.stringify([...bindings.values()]), 'utf8')
       renameSync(tempPath, filePath)
     } catch {

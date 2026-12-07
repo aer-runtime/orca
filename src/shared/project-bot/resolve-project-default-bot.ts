@@ -5,9 +5,11 @@ export type ProjectDefaultBotCandidate = {
   name: string
   folder?: string
   paused?: boolean
+  projectId?: string | null
 }
 
 export type ResolveProjectDefaultBotInput = {
+  projectId?: string | null
   projectConfig?: Pick<ProjectConfig, 'defaultBotId'> | null
   globalDefaultBotId?: string | null
   bots: readonly ProjectDefaultBotCandidate[]
@@ -18,20 +20,30 @@ export type ProjectDefaultBotResolution = {
   source: 'project' | 'global' | 'concierge-fallback' | 'none'
 }
 
+function isAllowedForProject(
+  bot: ProjectDefaultBotCandidate,
+  targetProjectId?: string | null
+): boolean {
+  return !bot.projectId || (targetProjectId != null && bot.projectId === targetProjectId)
+}
+
 function findActiveBot(
   bots: readonly ProjectDefaultBotCandidate[],
-  botId: string | null | undefined
+  botId: string | null | undefined,
+  targetProjectId?: string | null
 ): ProjectDefaultBotCandidate | undefined {
   if (!botId) {
     return undefined
   }
-  return bots.find((bot) => bot.id === botId)
+  return bots.find((bot) => bot.id === botId && isAllowedForProject(bot, targetProjectId))
 }
 
 function findConciergeFallback(
-  bots: readonly ProjectDefaultBotCandidate[]
+  bots: readonly ProjectDefaultBotCandidate[],
+  targetProjectId?: string | null
 ): ProjectDefaultBotCandidate | undefined {
-  const byName = bots.find(
+  const allowed = bots.filter((bot) => isAllowedForProject(bot, targetProjectId))
+  const byName = allowed.find(
     (bot) =>
       bot.name.includes('幕僚长') ||
       bot.name.toLowerCase().includes('concierge') ||
@@ -40,7 +52,7 @@ function findConciergeFallback(
   if (byName) {
     return byName
   }
-  return bots.find((bot) => bot.folder === 'bot')
+  return allowed.find((bot) => bot.folder === 'bot')
 }
 
 /**
@@ -53,17 +65,17 @@ function findConciergeFallback(
 export function resolveProjectDefaultBot(
   input: ResolveProjectDefaultBotInput
 ): ProjectDefaultBotResolution {
-  const fromProject = findActiveBot(input.bots, input.projectConfig?.defaultBotId)
+  const fromProject = findActiveBot(input.bots, input.projectConfig?.defaultBotId, input.projectId)
   if (fromProject) {
     return { botId: fromProject.id, source: 'project' }
   }
 
-  const fromGlobal = findActiveBot(input.bots, input.globalDefaultBotId)
+  const fromGlobal = findActiveBot(input.bots, input.globalDefaultBotId, input.projectId)
   if (fromGlobal) {
     return { botId: fromGlobal.id, source: 'global' }
   }
 
-  const concierge = findConciergeFallback(input.bots)
+  const concierge = findConciergeFallback(input.bots, input.projectId)
   if (concierge) {
     return { botId: concierge.id, source: 'concierge-fallback' }
   }

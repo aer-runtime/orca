@@ -2,7 +2,7 @@
 import type { Bot } from '../../shared/bot-types'
 import { BoundedMap } from '../../shared/collections/bounded-map'
 import { createDefaultBotTurnHashStore } from './bot-turn-hash-store'
-import { getDefaultProjectTailSlotRegistry } from './project-scope/bot-project-tail-slot'
+import { createProjectTailSlotReader } from './project-scope/bot-project-tail-slot'
 import type { KnownPairedBotRoster } from './paired-bot-rosters'
 import type { StructuredAgentSessionRuntimeDeps } from '../runtime/agent-session/installation/structured-agent-session-runtime-contract'
 import { botHomeFolder, localBotHomeFilesystem } from './bot-home'
@@ -149,7 +149,7 @@ export function botStructuredSessionWiring(deps: {
     deps.unansweredQuestionNote,
     (botId) => botById(botId)?.name ?? null,
     createDefaultBotTurnHashStore(),
-    (sessionId) => getDefaultProjectTailSlotRegistry().readFormatted(sessionId)
+    createProjectTailSlotReader(deps.store)
   )
   // The host's bots at install move their saved values out now, not when each next launches.
   if (deps.scrubToolSecrets) {
@@ -324,12 +324,7 @@ export function botStructuredSessionWiring(deps: {
     quietTurnEnd: (sessionId, outcome, usageLimited) =>
       deps.lookAround.lookTurnIsQuiet(sessionId, outcome, usageLimited === true),
     isBotHome: (workspaceId) => lookup.byHome(workspaceId) !== null,
-    resolveSessionPinnedAntigravityAccount: (record) => {
-      if (record.provider !== 'antigravity') {
-        return null
-      }
-      const bot = botOfRecord(record)
-      return bot?.antigravityAccountId ?? null
-    }
+    resolveSessionPinnedAntigravityAccount: (record) =>
+      record.provider === 'antigravity' ? (botOfRecord(record)?.antigravityAccountId ?? null) : null
   }
 }

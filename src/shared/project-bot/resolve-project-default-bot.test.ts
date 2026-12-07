@@ -50,6 +50,30 @@ describe('resolveProjectDefaultBot', () => {
       })
     ).toEqual({ botId: null, source: 'none' })
   })
+
+  it('filters out bots bound to a different projectId', () => {
+    const scopedBots = [
+      { id: 'bot-b-chief', name: 'MausBot首席幕僚长', folder: 'bot', projectId: 'proj-b' },
+      { id: 'bot-a-dev', name: '全栈开发', folder: 'dev', projectId: 'proj-a' },
+      { id: 'bot-global', name: '通用助手', folder: 'bot', projectId: null }
+    ]
+    expect(
+      resolveProjectDefaultBot({
+        projectId: 'proj-a',
+        projectConfig: { defaultBotId: 'bot-b-chief' },
+        globalDefaultBotId: 'bot-b-chief',
+        bots: scopedBots
+      })
+    ).toEqual({ botId: 'bot-global', source: 'concierge-fallback' })
+
+    expect(
+      resolveProjectDefaultBot({
+        projectId: 'proj-a',
+        projectConfig: { defaultBotId: 'bot-a-dev' },
+        bots: scopedBots
+      })
+    ).toEqual({ botId: 'bot-a-dev', source: 'project' })
+  })
 })
 
 describe('filterRecentChatsByProjectScope', () => {

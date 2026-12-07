@@ -1,4 +1,3 @@
-import { SHARE_BY_BOT, SHARE_SCOPED } from '../../../../shared/bots/bot-share-rpc-methods'
 import {
   BotProjectChatEnsureParamsSchema,
   BotProjectChatListParamsSchema
@@ -12,7 +11,7 @@ import { defineMethod } from '../core'
 const BOT_PROJECT_CHAT_ENSURE_METHOD = defineMethod({
   name: 'bots.projectChat.ensure',
   permission: 'workspace',
-  share: SHARE_BY_BOT,
+  share: 'not-shared',
   params: BotProjectChatEnsureParamsSchema,
   handler: async (params, context) => ensureProjectChat(context.runtime, params)
 })
@@ -20,7 +19,7 @@ const BOT_PROJECT_CHAT_ENSURE_METHOD = defineMethod({
 const BOT_PROJECT_CHAT_LIST_BY_PROJECT_METHOD = defineMethod({
   name: 'bots.projectChat.listByProject',
   permission: 'workspace',
-  share: SHARE_SCOPED,
+  share: 'not-shared',
   params: BotProjectChatListParamsSchema,
   handler: async (params) => ({
     bindings: listProjectChats(params.projectId)
