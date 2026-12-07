@@ -38,6 +38,15 @@ export abstract class RateLimitServiceAntigravityAccounts extends RateLimitServi
     }
   }
 
+  private pendingAntigravitySnapshot(enabled = this.isProviderUsageEnabled('antigravity')) {
+    return enabled
+      ? readingFetch.withSwitchProvenance(
+          this.withFetchingStatus(null, 'antigravity'),
+          this.state.antigravity
+        )
+      : providerDisabledUsageSnapshot('antigravity')
+  }
+
   private publishReconciledAccounts(
     accounts: AntigravityAccountUsage[],
     targetKey: string,
@@ -145,13 +154,7 @@ export abstract class RateLimitServiceAntigravityAccounts extends RateLimitServi
     const snapshotGeneration = this.antigravitySnapshotGeneration
     this.activeFailureStreakByProvider.antigravity = 0
     this.providerUsageGate.clearSuspendedReading('antigravity')
-    const enabledAtStart = this.isProviderUsageEnabled('antigravity')
-    this.updateState({
-      ...this.state,
-      antigravity: enabledAtStart
-        ? this.withFetchingStatus(null, 'antigravity')
-        : providerDisabledUsageSnapshot('antigravity')
-    })
+    this.updateState({ ...this.state, antigravity: this.pendingAntigravitySnapshot() })
     const stillOwnsTarget = (): boolean =>
       generation === this.antigravityFetchGeneration &&
       snapshotGeneration === this.antigravitySnapshotGeneration &&
@@ -305,8 +308,9 @@ export abstract class RateLimitServiceAntigravityAccounts extends RateLimitServi
     if (resolved.kind === 'switched') {
       // Login changed mid-fetch; drop the stale reading and queue a fresh read for the new login.
       this.antigravityFetchGeneration += 1
-      this.updateState({ ...this.state, antigravity: null })
-      if (this.isProviderUsageEnabled('antigravity')) {
+      const enabled = this.isProviderUsageEnabled('antigravity')
+      this.updateState({ ...this.state, antigravity: this.pendingAntigravitySnapshot(enabled) })
+      if (enabled) {
         this.antigravityFetchQueued = { force: true }
       }
       return null

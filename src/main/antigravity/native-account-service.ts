@@ -242,6 +242,24 @@ export class AntigravityAccountService {
     )
   }
 
+  private saveCurrentLogin(
+    vault: AntigravityAccountVault,
+    current: AntigravityNativeCredential,
+    options?: saved.AntigravityLoginSaveOptions
+  ) {
+    return saved.saveAntigravityLogin(vault, current, options, {
+      store: this.store,
+      withVaultWrite: this.withVaultWrite,
+      readNative: () => this.backend.read(),
+      now: this.now,
+      matches: (account, login) => this.matches(account, login),
+      identifyToSave: (login, saveOptions) =>
+        this.rewrittenLogins.identifyToSave(login, saveOptions),
+      updateSnapshot: (target, login) => this.updateSnapshot(target, login),
+      savedAs: (target, accountId, replacing) => this.logins.savedAs(target, accountId, replacing)
+    })
+  }
+
   /** `switched` hears a write of agy's login as soon as it lands, even if a check after it fails,
    *  with the selection it replaced (read in this serialized step, so each sees its own). */
   selectAccount(
@@ -282,7 +300,20 @@ export class AntigravityAccountService {
         readWithoutPrompt: this.backend.readWithoutPrompt?.bind(this.backend),
         launchRestore: this.launchRestore,
         isPrompting: () => this.prompting > 0,
-        reconcile: (id, quiet) => this.reconcile(id, quiet).then(commit.requireVerifiedLogin),
+        matches: (account, current) => this.matches(account, current),
+        reconcile: async (id, quiet) => {
+          const result = await this.reconcile(id, quiet)
+          commit.requireVerifiedLogin(result)
+          return result
+        },
+        identifyForLaunch: (current) => this.rewrittenLogins.identifyForLaunch(current),
+        readNative: () => this.backend.read(),
+        persistVerifiedLogin: (fingerprint) =>
+          this.withVaultWrite(async () => {
+            await this.logins.known(await this.store.read(), fingerprint, true)
+          }),
+        saveCurrentLogin: (vault, current, replacing) =>
+          this.saveCurrentLogin(vault, current, { replacing }),
         switchNative: (selected, current) =>
           commit.writeAndVerifyAntigravitySelection(
             this.backend,

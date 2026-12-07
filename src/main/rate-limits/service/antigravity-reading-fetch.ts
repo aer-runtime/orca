@@ -156,3 +156,13 @@ export function resolveAttributedAntigravityReading(
     limits: stampAttributedAntigravityReading(limits, target, finish.account)
   }
 }
+
+/** Preserve signed-out provenance across switch refreshes so remote hosts do not flicker hidden. */
+export function withSwitchProvenance(
+  pending: ProviderRateLimits,
+  previous: ProviderRateLimits | null | undefined
+): ProviderRateLimits {
+  return previous?.usageMetadata?.failureKind === 'missing-credentials'
+    ? { ...pending, usageMetadata: { failureKind: 'missing-credentials' } }
+    : pending
+}

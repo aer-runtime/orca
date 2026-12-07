@@ -12,6 +12,7 @@ import { dropUnreadBotRequests } from '../../runtime/rpc/methods/orchestration/m
 import { structuredAgentRuntimeMetadata } from '../../runtime/agent-session/installation/structured-agent-runtime-metadata'
 import { closeStructuredAgentSessionChild } from '../../runtime/agent-session/lifecycle/structured-agent-session-close'
 import { botOfSession } from '../../bots/bot-session-tabs'
+import { handOverBotChatToHome } from '../../bots/bot-side-chat-handover'
 import type { Bot } from '../../../shared/bot-types'
 import { withoutBotHome } from '../../../shared/bots/bot-home-of'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
@@ -32,6 +33,8 @@ import { holdClosedStructuredAgentSessionSends } from '../agent-session-wire/del
 import { unsettledQueuedMessages } from '../agent-session-wire/delivery/structured-agent-session-queued-stop'
 import { getDefaultProjectBotBindingsStore } from '../../persistence/project-bot-bindings-store'
 import { getDefaultProjectTailSlotRegistry } from '../../bots/project-scope/bot-project-tail-slot'
+import { getProfileUserDataPath } from '../../orca-profiles/profile-storage-paths'
+import { deleteAntigravitySessionSlot } from '../../antigravity/antigravity-session-store'
 
 type ChatHost = NonNullable<ReturnType<typeof getStructuredAgentSessionHost>>
 
@@ -170,7 +173,11 @@ async function stopChat(
           await host.deps.adapter.prepareChatDelete?.(sessionId, rootThreadIds)
         })
       }
-      const closed = await closeStructuredAgentSessionChild(sessionId, { runtime, chatGone: true })
+      const closed = await closeStructuredAgentSessionChild(sessionId, {
+        runtime,
+        chatGone: true,
+        skipBotHandover: true
+      })
       if (!closed.stopped) {
         console.warn('[chat-delete] could not stop the chat', closed.reason)
         return false
@@ -240,6 +247,8 @@ export async function deleteOrcaChat(
   if (chat.records.some((record) => record.sessionId === bot?.chatSessionId)) {
     return { outcome: 'refused', reason: 'home' }
   }
+  const chatTitle =
+    chat.records.findLast((record) => record.conversationName)?.conversationName ?? null
   // Before any stop, so a refused delete never interrupts a worker's turn.
   if (ownsOpenDispatch(host, chat.records)) {
     return { outcome: 'refused', reason: 'workers' }
@@ -259,8 +268,19 @@ export async function deleteOrcaChat(
     runtime,
     chat.records.map((record) => `${ORCA_SESSION_ADDRESS_PREFIX}${record.sessionId}`)
   )
+  if (bot) {
+    await forgetDeletedHome(runtime, bot, chat.records)
+    const currentBot = runtime.bots.list().find((entry) => entry.id === bot.id) ?? bot
+    await handOverBotChatToHome(runtime, currentBot, {
+      sessionIds: chat.records.map((r) => r.sessionId),
+      chatId: chat.root,
+      chatTitle,
+      reason: 'deleted'
+    })
+  }
   for (const record of chat.records) {
     // It never reads for its Runs again: their open worker asks are told now.
+    // After a bot handover no Run is bound here, so this only covers an early return.
     retireChatRuns(runtime, record.sessionId)
     // An agent the terminal host still keeps for it (or its kept output) goes with it.
     dropListedProviderRelay(record.sessionId)
@@ -269,13 +289,15 @@ export async function deleteOrcaChat(
     // Drop persisted (projectId, botId) -> sessionId binding and tail slot for deleted side chats.
     getDefaultProjectBotBindingsStore().deleteBySessionId(record.sessionId)
     getDefaultProjectTailSlotRegistry().delete(record.sessionId)
+    if (record.provider === 'antigravity') {
+      void deleteAntigravitySessionSlot(getProfileUserDataPath(), record.sessionId)
+    }
   }
   if (bot) {
     for (const record of chat.records) {
       // Mail it never read goes unanswered, and its senders hear so.
       await dropUnreadBotRequests(runtime, bot.id, 'chat-deleted', record.sessionId)
     }
-    await forgetDeletedHome(runtime, bot, chat.records)
   }
   return { outcome: 'deleted' }
 }

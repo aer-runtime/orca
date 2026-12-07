@@ -108,7 +108,13 @@ function acpMetadata(spec: AcpLaunchSpec): StructuredAgentRuntimeMetadata {
     // home then pins; reads such as Orca's own sign-in keep the agent's account.
     resolveAccountHome: async (
       { launchEnv, location, purpose, permissionMode },
-      { stateDirectory, hostLaunchEnvironment, hostSettings, resolvePinnedAntigravityAccountId }
+      {
+        stateDirectory,
+        hostLaunchEnvironment,
+        hostSettings,
+        launchArgs,
+        resolvePinnedAntigravityAccountId
+      }
     ) => {
       const pinnedAntigravityAccountId =
         spec.agent === 'antigravity'
@@ -140,7 +146,14 @@ function acpMetadata(spec: AcpLaunchSpec): StructuredAgentRuntimeMetadata {
               )
               .catch(() => null)
           : null
-      return host ?? spec.account.resolve({ launchEnv, stateDirectory })
+      return (
+        host ??
+        spec.account.resolve({
+          launchEnv,
+          stateDirectory,
+          launchArgs: () => launchArgs(spec.agent)
+        })
+      )
     },
     modelCatalog: (context) => acpModelCatalogDiscovery(spec, context),
     transcriptImport: spec.transcriptImport,

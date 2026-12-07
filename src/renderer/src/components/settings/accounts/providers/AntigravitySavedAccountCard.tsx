@@ -4,6 +4,7 @@ import type { Translate } from '@/i18n/use-translate'
 import type { AntigravityAccountSummary } from '../../../../../../shared/agent-accounts/antigravity/antigravity-account-types'
 import { getOptionalEmailAccountPrimaryLabel } from '../../../../../../shared/agent-accounts/managed-account-display-names'
 import { AccountCard } from '../account-card'
+import { AccountPauseButton } from '../account-pause-button'
 import { AccountRenameButton } from '../account-rename-button'
 import { AccountRowActionButton } from '../provider-account-list'
 import { Button } from '../../../ui/button'
@@ -13,6 +14,7 @@ export function AntigravitySavedAccountCard({
   account,
   orderHandle,
   active,
+  paused = false,
   adc,
   expiredTag,
   expired,
@@ -27,11 +29,13 @@ export function AntigravitySavedAccountCard({
   onSelect,
   onRemove,
   onRename,
-  onConfigureProxy
+  onConfigureProxy,
+  onTogglePause
 }: {
   account: AntigravityAccountSummary
   orderHandle?: React.ReactNode
   active: boolean
+  paused?: boolean
   adc: boolean
   expiredTag: string
   expired: boolean
@@ -47,6 +51,7 @@ export function AntigravitySavedAccountCard({
   onRemove: () => void
   onRename?: () => void
   onConfigureProxy?: () => void
+  onTogglePause?: () => void
 }): React.JSX.Element {
   const title = getOptionalEmailAccountPrimaryLabel(account, savedAccountFallback)
   const namedEmail = account.email && title !== account.email ? account.email : null
@@ -62,6 +67,9 @@ export function AntigravitySavedAccountCard({
         onConfigureProxy()
       }}
     />
+  ) : null
+  const pauseButton = onTogglePause ? (
+    <AccountPauseButton paused={paused} disabled={busy} onToggle={onTogglePause} t={t} />
   ) : null
   const renameButton = onRename ? (
     <AccountRenameButton t={t} disabled={busy} pending={renaming} onRename={onRename} />
@@ -88,6 +96,7 @@ export function AntigravitySavedAccountCard({
       orderHandle={orderHandle}
       title={title}
       active={active && !adc && !expired}
+      paused={paused}
       attention={expired ? expiredTag : account.proxyInvalid ? invalidProxyTag : undefined}
       detail={
         hasDetail ? (
@@ -112,9 +121,10 @@ export function AntigravitySavedAccountCard({
       onSelect={onSelect}
       selectDisabled={busy}
       actions={
-        proxyButton || renameButton || secondaryAction ? (
+        proxyButton || pauseButton || renameButton || secondaryAction ? (
           <>
             {proxyButton}
+            {pauseButton}
             {renameButton}
             {secondaryAction}
           </>

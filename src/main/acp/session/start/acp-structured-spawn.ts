@@ -76,6 +76,7 @@ export async function spawnAcpStructuredConnection(input: {
   sharedServers?: AcpSharedServerPool
 }): Promise<{
   connection: AcpStructuredConnection
+  launch: AcpStructuredLaunch
   relayed: AcpRelayedProcess | null
   sharedTools: ReturnType<ReturnType<typeof acpSharedToolLaunch>['take']>
   launchPermission: Awaited<ReturnType<typeof keptAcpLaunchPermission>>
@@ -174,6 +175,7 @@ export async function spawnAcpStructuredConnection(input: {
             input.onExit(session)
           }
         }
+        let spawnedLaunch = launch
         const connection = await shared.beforeSpawn(
           connectAcpWithSpawnAdmission(relayed ? undefined : admit, launch.release, async () => {
             const cwd = processCwd ?? (await resolveProcessCwd())
@@ -183,6 +185,7 @@ export async function spawnAcpStructuredConnection(input: {
               sessionId,
               pinnedAccountId
             })
+            spawnedLaunch = spawning
             const spawningProcessLaunch = buildProcessLaunch(spawning, cwd)
             let opened: AcpStructuredConnection
             if (input.sharedServers && !relayed) {
@@ -225,6 +228,7 @@ export async function spawnAcpStructuredConnection(input: {
                         pinnedAccountId: deps.resolveSessionAccountTarget?.(sessionId) ?? null
                       })
                       spawning = next
+                      spawnedLaunch = next
                       accountKey = sharedLaunchAccountKey(next, sessionId)
                       const nextHome = next.accountHome ?? accountHome
                       return {
@@ -293,6 +297,7 @@ export async function spawnAcpStructuredConnection(input: {
         )
         return {
           connection,
+          launch: spawnedLaunch,
           relayed,
           sharedTools,
           launchPermission,

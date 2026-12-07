@@ -56,16 +56,23 @@ export async function reconcileAntigravityServiceState(
   },
   selectedId?: string,
   quiet?: loginView.AntigravityQuietRead
-): Promise<{ vault: AntigravityAccountVault; current: AntigravityNativeCredential | null }> {
+): Promise<{
+  vault: AntigravityAccountVault
+  current: AntigravityNativeCredential | null
+  fingerprint: string | null
+  identifiedByLookup: boolean
+}> {
   const native = await deps.logins.read(quiet)
   let vault = await deps.store.read()
   let current = native.current
+  let identifiedByLookup = false
   if (
     current &&
     !current.identity &&
     vault.accounts.some((account) => account.subject) &&
     !vault.accounts.some((account) => deps.matches(account, current!))
   ) {
+    identifiedByLookup = true
     current = await deps.rewrittenLogins.identify(current, vault.accounts, deps.matches)
     // Re-read after network identity lookup so a delayed read never restores an older vault.
     vault = await deps.store.read()
@@ -81,7 +88,7 @@ export async function reconcileAntigravityServiceState(
   if (current && deps.updateSnapshot(vault, current)) {
     await deps.store.write(vault)
   }
-  return { vault, current }
+  return { vault, current, fingerprint: native.fingerprint, identifiedByLookup }
 }
 
 export async function removeAntigravityVaultAccount(

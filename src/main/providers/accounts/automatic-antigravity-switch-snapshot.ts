@@ -16,7 +16,8 @@ export type AntigravityBackupCandidate = {
 export function collectEligibleAntigravityBackups(
   vault: AntigravityAccountVault,
   parseCredential: (raw: string) => AntigravityNativeCredential,
-  now: number
+  now: number,
+  paused?: ReadonlySet<string>
 ): { selectedAccountId: string; backups: AntigravityBackupCandidate[] } | undefined {
   const sourceAccount =
     !vault.pendingAutomaticSelection && vault.selectedAccountId && vault.accounts.length > 1
@@ -35,6 +36,7 @@ export function collectEligibleAntigravityBackups(
   const backups: AntigravityBackupCandidate[] = []
   for (const account of accountsAfterInOrder(ordered, vault.selectedAccountId)) {
     if (
+      paused?.has(account.id) ||
       account.proxyInvalid ||
       (sourceAccount.subject && sourceAccount.subject === account.subject)
     ) {

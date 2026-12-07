@@ -7,7 +7,6 @@ import {
   launchPreparationFailure
 } from '../../native-chat/agent-session-wire/providers/structured-agent-session-adapter-errors'
 import type { StructuredAgentSessionAcquireInput } from '../../native-chat/agent-session-wire/providers/structured-agent-session-adapter'
-import type { AntigravityChatAuthConfig } from '../../../shared/agent-accounts/antigravity/antigravity-chat-auth-config'
 import { acpPrivateTempConnect } from './acp-private-temp'
 import type { AcpStructuredLaunch } from './acp-structured-launch-resolution'
 import type { AcpStructuredSessionAdapterDeps } from '../session/acp-structured-session-adapter-deps'
@@ -79,6 +78,22 @@ export function applyPreparedAccountToLaunch<
   }
 }
 
+import {
+  shouldSkipAcpSessionMigration,
+  type AcpSessionMigrationLaunch
+} from './acp-session-store-migration'
+
+type StoreLaunchBase = AcpSessionMigrationLaunch & {
+  args?: string[]
+  env: Record<string, string>
+  spec: {
+    prepareSessionStore?: AcpLaunchSpec['prepareSessionStore']
+    conversationBackend?: AcpLaunchSpec['conversationBackend']
+  }
+  accountHome?: AcpStructuredLaunch['accountHome']
+  kept?: AcpKeptLaunch
+}
+
 export function prepareAcpStructuredLaunch(
   deps: Pick<AcpStructuredSessionAdapterDeps, 'resolveLaunch'>,
   acquire: Pick<StructuredAgentSessionAcquireInput, 'identity' | 'spawnToken' | 'permissionMode'>,
@@ -95,29 +110,22 @@ export function prepareAcpStructuredLaunch(
 
 /** Prepares the backend the launch resolved to, which the chat's account home pins. */
 export async function prepareAcpLaunch<
-  Launch extends {
+  Launch extends StoreLaunchBase & {
     command: string
-    env: Record<string, string>
     envToDelete?: readonly string[]
     spec: {
       command: string
       managedRuntime?: Pick<NonNullable<AcpLaunchSpec['managedRuntime']>, 'label'>
       account: Pick<AcpLaunchSpec['account'], 'prepare'>
+      launchAccount?: Pick<NonNullable<AcpLaunchSpec['launchAccount']>, 'directLoginRevision'>
     }
-    antigravityChatAuth?: AntigravityChatAuthConfig
     release?: () => Promise<void>
     preparedAccount?: AcpPreparedAccount
-    kept?: AcpKeptLaunch
   }
 >(resolve: () => Promise<Launch>, closedBeforeSpawn: () => void): Promise<Launch> {
   const preparationFailure = preparationFailureFor(closedBeforeSpawn)
   const launch = await resolve().catch(preparationFailure)
   const { spec } = launch
-  // Nothing has spawned yet, so a failure from here on removes the launch's own files at once.
-  const failBeforeSpawn = (error: unknown): never => {
-    void launch.release?.().catch(() => undefined)
-    throw error
-  }
   try {
     closedBeforeSpawn()
     let kept = launch.kept
@@ -131,30 +139,74 @@ export async function prepareAcpLaunch<
       }
       kept = 'only'
     }
+    let next: Launch = kept !== launch.kept ? { ...launch, kept } : launch
+    const directRevision = spec.launchAccount?.directLoginRevision?.()
+    if (directRevision !== undefined) {
+      next = { ...next, preparedDirectLoginRevision: directRevision }
+    }
     const { prepare } = spec.account
-    if (prepare && kept !== 'only') {
+    if (prepare && next.kept !== 'only') {
       const preparedAccount = await prepare(
-        launch.env,
-        launch.antigravityChatAuth,
+        next.env,
+        next.antigravityChatAuth,
         closedBeforeSpawn,
         'chat',
-        launch.envToDelete
-      ).catch((error: unknown) => {
-        // A kept agent already runs on its login: only its reattach goes on, never a spawn.
-        if (kept) {
-          return 'keptOnly' as const
-        }
-        return preparationFailure(error)
-      })
+        next.envToDelete
+      ).catch((error: unknown) => (next.kept ? ('keptOnly' as const) : preparationFailure(error)))
       closedBeforeSpawn()
       if (preparedAccount === 'keptOnly') {
-        return { ...launch, kept: 'only' }
+        return { ...next, kept: 'only' }
       }
-      return applyPreparedAccountToLaunch(launch, preparedAccount ?? undefined)
+      if (preparedAccount) {
+        next = applyPreparedAccountToLaunch(next, preparedAccount)
+      }
     }
-    return kept !== launch.kept ? { ...launch, kept } : launch
+    return await applyAcpSessionStore(next, closedBeforeSpawn, preparationFailure)
   } catch (error) {
-    return failBeforeSpawn(error)
+    // Nothing has spawned yet, so a failure from here on removes the launch's own files at once.
+    void launch.release?.().catch(() => undefined)
+    throw error
+  }
+}
+
+async function applyAcpSessionStore<Launch extends StoreLaunchBase>(
+  launch: Launch,
+  closedBeforeSpawn: () => void,
+  onFailure: (error: unknown) => never
+): Promise<Launch> {
+  const { prepareSessionStore } = launch.spec
+  if (
+    !prepareSessionStore ||
+    !launch.sessionId ||
+    !launch.dataDirectory ||
+    launch.kept === 'only'
+  ) {
+    return launch
+  }
+  const store = await prepareSessionStore({
+    sessionId: launch.sessionId,
+    dataDirectory: launch.dataDirectory,
+    accountHome: launch.accountHome,
+    env: launch.env,
+    antigravityChatAuth: launch.antigravityChatAuth,
+    resumeNativeId: shouldSkipAcpSessionMigration(launch) ? undefined : launch.resume?.sessionId,
+    assertCurrent: closedBeforeSpawn
+  }).catch((error: unknown) => (launch.kept ? ('keptOnly' as const) : onFailure(error)))
+  closedBeforeSpawn()
+  if (store === 'keptOnly') {
+    return { ...launch, kept: 'only' }
+  }
+  const prevCount = launch.sessionStoreArgs?.length ?? 0
+  const baseArgs = prevCount > 0 && launch.args ? launch.args.slice(0, -prevCount) : launch.args
+  const nextArgs = store?.args?.length ? store.args : undefined
+  return {
+    ...launch,
+    ...(baseArgs && (nextArgs || prevCount > 0)
+      ? { args: nextArgs ? [...baseArgs, ...nextArgs] : baseArgs }
+      : {}),
+    sessionStoreArgs: nextArgs,
+    commitSessionMigration: store?.commitMigration,
+    discardSessionMigration: store?.discardMigration
   }
 }
 
@@ -169,50 +221,90 @@ function preparationFailureFor(closedBeforeSpawn: () => void) {
 /** Right before the spawn, with nothing awaited after it: a login prepared for a selection that
  *  was replaced meanwhile is prepared once more, so the chat starts on the new one. */
 export async function currentAcpLaunchAccount<
-  Launch extends Pick<
-    AcpStructuredLaunch,
-    'spec' | 'env' | 'antigravityChatAuth' | 'preparedAccount' | 'release'
-  > & {
-    envToDelete?: readonly string[]
-    args?: string[]
-    accountHome?: AgentSessionAccountHome
-  }
+  Launch extends StoreLaunchBase &
+    Pick<AcpStructuredLaunch, 'spec' | 'preparedAccount' | 'release'> & {
+      envToDelete?: readonly string[]
+      args?: string[]
+      accountHome?: AgentSessionAccountHome
+    }
 >(
   launch: Launch,
   closedBeforeSpawn: () => void,
   options?: { force?: boolean; sessionId?: string; pinnedAccountId?: string | null }
 ): Promise<Launch> {
+  const failBeforeSpawn = preparationFailureFor(closedBeforeSpawn)
   const prepared = launch.preparedAccount
-  const current =
-    options?.pinnedAccountId !== undefined && options.pinnedAccountId !== null
-      ? options.pinnedAccountId
-      : launch.spec.launchAccount?.current(options?.sessionId)
-  const target =
-    options?.pinnedAccountId !== undefined && options.pinnedAccountId !== null
-      ? options.pinnedAccountId
-      : launch.spec.launchAccount?.target?.(options?.sessionId)
-  const { prepare } = launch.spec.account
-  if (!prepared || 'foreign' in prepared || !prepare) {
-    return launch
-  }
-  const alreadyCurrent =
-    current == null ||
-    (current === prepared.target && (prepared.key === current || target !== current))
-  if (!options?.force && alreadyCurrent) {
-    return launch
-  }
-  const again = await prepare(
-    launch.env,
-    launch.antigravityChatAuth,
-    closedBeforeSpawn,
-    'chat',
-    launch.envToDelete
-  ).catch((error: unknown) => {
+  const account = launch.spec.launchAccount
+  const foreign = Boolean(prepared && 'foreign' in prepared)
+  const usesLaunchAccount = !foreign && account?.usedBy?.(launch) !== false
+  const hasPinnedAccount = options?.pinnedAccountId !== undefined && options.pinnedAccountId !== null
+  try {
+    let current = hasPinnedAccount
+      ? options!.pinnedAccountId!
+      : usesLaunchAccount
+        ? account?.current(options?.sessionId)
+        : undefined
+    if (
+      usesLaunchAccount &&
+      !hasPinnedAccount &&
+      launch.spec.prepareSessionStore &&
+      current === ''
+    ) {
+      await account?.atLaunch().catch(failBeforeSpawn)
+      closedBeforeSpawn()
+      current = account?.current(options?.sessionId)
+    }
+    const target = hasPinnedAccount
+      ? options!.pinnedAccountId!
+      : account?.target?.(options?.sessionId)
+    const { prepare } = launch.spec.account
+    const directRevision =
+      usesLaunchAccount && !hasPinnedAccount ? account?.directLoginRevision?.() : undefined
+    const directLoginChanged =
+      directRevision !== undefined &&
+      launch.preparedDirectLoginRevision !== undefined &&
+      directRevision !== launch.preparedDirectLoginRevision
+    const canPrepare = Boolean(prepared && !foreign && prepare)
+    const accountChanged =
+      canPrepare &&
+      current != null &&
+      prepared !== undefined &&
+      !('foreign' in prepared) &&
+      (current !== prepared.target || (prepared.key !== current && target === current))
+    const needsPrepare =
+      canPrepare && (options?.force === true || accountChanged || directLoginChanged)
+    const needsStoreRefresh = Boolean(
+      launch.spec.prepareSessionStore &&
+      (needsPrepare || directLoginChanged || options?.force === true)
+    )
+    if (!needsPrepare && !needsStoreRefresh) {
+      return launch
+    }
+    let next: Launch =
+      directRevision !== undefined
+        ? { ...launch, preparedDirectLoginRevision: directRevision }
+        : launch
+    if (needsPrepare && prepare) {
+      const again = await prepare(
+        next.env,
+        next.antigravityChatAuth,
+        closedBeforeSpawn,
+        'chat',
+        next.envToDelete
+      ).catch(failBeforeSpawn)
+      closedBeforeSpawn()
+      if (again) {
+        next = applyPreparedAccountToLaunch(next, again)
+      }
+    }
+    if (needsStoreRefresh) {
+      return await applyAcpSessionStore(next, closedBeforeSpawn, failBeforeSpawn)
+    }
+    return next
+  } catch (error) {
     void launch.release?.().catch(() => undefined)
-    return preparationFailureFor(closedBeforeSpawn)(error)
-  })
-  closedBeforeSpawn()
-  return applyPreparedAccountToLaunch(launch, again ?? undefined)
+    throw error
+  }
 }
 
 /** Releases the launch's files once the child exits, or at once when it never spawned. */
