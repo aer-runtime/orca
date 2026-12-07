@@ -24,7 +24,13 @@ import {
 import type { BotTurnContext, BotFirstRun, Held } from './bot-turn-context-types'
 import type { StructuredAgentSessionTurnContextPlan as TurnPlan } from '../native-chat/agent-session-wire/structured-agent-session-turn-context'
 import { botLaunchedInstructions, withBotRulesUpdate } from './bot-turn-rules-update'
-import { type BotTurnGiven as Given, launchedBotTurnGiven } from './bot-turn-given'
+import {
+  type BotTurnGiven as Given,
+  type BotTurnHashStore,
+  type BotTurnHashes,
+  launchedBotTurnGiven,
+  updateBotTurnGiven
+} from './bot-turn-given'
 import { writesHomeFile } from './bot-turn-source'
 import {
   besideTurn,
@@ -73,17 +79,15 @@ export function createBotTurnContext(
   /** Idle work for this chat and, outside automation runs, its owner-question reminders. */
   unansweredQuestionNote: BotTurnNoteRead = async () => null,
   /** Current metadata, so a rename also reaches an already-running chat. */
-  currentBotName: (botId: string) => string | null = () => null
+  currentBotName: (botId: string) => string | null = () => null,
+  /** Optional persisted hash store for session resume deduplication across restarts. */
+  sessionHashes: BotTurnHashStore = new Map<string, BotTurnHashes>()
 ): BotTurnContext {
   const readTopics = (folder: string): Promise<BotMemoryTopics> => readBotMemoryTopics(fs, folder)
   // Per session, in memory: after a host restart, `launched` says what the relaunched agent read.
   const given = new Map<string, Given>()
-  const update = (sessionId: string, fields: Partial<Omit<Given, 'botId' | 'folder'>>): void => {
-    const entry = given.get(sessionId)
-    if (entry) {
-      given.set(sessionId, { ...entry, ...fields })
-    }
-  }
+  const update = (sessionId: string, fields: Partial<Omit<Given, 'botId' | 'folder'>>): void =>
+    updateBotTurnGiven(given, sessionHashes, sessionId, fields)
   /** A project linked or unlinked since launch makes the list the agent should have now. */
   const relinked = async (sessionId: string, entry: Given): Promise<Given> => {
     const next = await relinkedSkills(linkedSkills, sessionId, entry)
@@ -100,19 +104,19 @@ export function createBotTurnContext(
   return {
     launched: (sessionId, botId, folder, files, delivered, orcaRules) => {
       record.started(botId, files.memory)
-      given.set(
-        sessionId,
-        launchedBotTurnGiven({
-          botId,
-          folder,
-          files,
-          delivered,
-          memoryRecord: record.version(botId),
-          skillProjects: linkedProjectsKey(linkedSkills.launchScanned(sessionId)),
-          orcaRules,
-          prior: given.get(sessionId)
-        })
-      )
+      const next = launchedBotTurnGiven({
+        botId,
+        folder,
+        files,
+        delivered,
+        memoryRecord: record.version(botId),
+        skillProjects: linkedProjectsKey(linkedSkills.launchScanned(sessionId)),
+        orcaRules,
+        prior: given.get(sessionId),
+        persistedHashes: sessionHashes.get(sessionId)
+      })
+      given.set(sessionId, next)
+      sessionHashes.set(sessionId, { soulHash: next.soulHash, memoryHash: next.memoryHash })
       // What memory/ held at launch is what the agent can have read; a turn before this lands takes it.
       void readTopics(folder).then((topics) => {
         if (given.get(sessionId)?.topics === null) {

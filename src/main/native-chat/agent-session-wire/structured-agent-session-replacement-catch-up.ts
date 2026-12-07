@@ -61,7 +61,7 @@ type CatchUp = {
   failed?: true
 }
 
-const MAX_CATCH_UP_BYTES = 16 * 1024 * 1024
+export const MAX_CATCH_UP_BYTES = 24 * 1024
 const MAX_CATCH_UP_FAILURES = 3
 const MAX_TRACKED_FAILED_LINKS = 1_024
 const CATCH_UP_SKIPPED_WARNING_TEXT =

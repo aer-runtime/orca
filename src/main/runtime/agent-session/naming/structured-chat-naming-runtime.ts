@@ -19,6 +19,7 @@ import type { StructuredAgentSessionLogger } from '../../../native-chat/agent-se
 import { getStructuredAgentSessionHost } from '../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import { LOCAL_COMMIT_MESSAGE_HOST_KEY } from '../../../../shared/source-control/ai/generation/commit-message-host-key'
 import type { resolveCommitMessageSettings as resolveTextGenerationParams } from '../../../text-generation/commit-message-text-generation'
+import { lightGenerationParamsFor } from '../../../bots/bot-start-options'
 import { resolveGenerationTarget } from '../../../agent-hooks/first-work/first-work-generation-target'
 
 type StructuredChatNamingRuntime = {
@@ -179,7 +180,7 @@ export function structuredChatNamingDeps(
       }
       const result = await generateConversationNameFromContext(
         { firstPrompt },
-        settings.params,
+        lightGenerationParamsFor(settings.params),
         target,
         shouldExecute
       )

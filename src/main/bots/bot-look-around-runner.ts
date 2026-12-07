@@ -26,7 +26,6 @@ import {
 import { lookAroundPrompt } from './bot-look-around-prompt'
 import { lookAroundDueAt } from './bot-look-around-schedule'
 import {
-  BACKGROUND_RUN_STOP_GRACE_MS,
   awaitRunEnd,
   stopIfKept,
   runGate,
@@ -35,12 +34,11 @@ import {
   turnFailed,
   watchBackgroundRun
 } from './bot-background-run'
+export { BACKGROUND_RUN_STOP_GRACE_MS as LOOK_STOP_GRACE_MS } from './bot-background-run'
 import { UnsettledBotSessions } from './bot-unsettled-sessions'
 
 /** A look still going after this long awake is stopped on its host and recorded as stopped. */
 export const LOOK_RUN_LIMIT_MS = 10 * 60 * 1000
-/** How long a stopped look's turn gets to end before its Stop is asked again. */
-export const LOOK_STOP_GRACE_MS = BACKGROUND_RUN_STOP_GRACE_MS
 
 export const LOOK_FAILURE_CODES = {
   unfinished: botFailure('lookUnfinished'),
@@ -278,6 +276,7 @@ export class BotLookAroundRunner {
             const send = await this.deps.sessions.startConversation(bot, {
               text,
               title: 'Look around',
+              lightModel: true,
               sessionId,
               run: { messageId: clientMessageId },
               beforeFirstMessage: gate.beforeFirstMessage,

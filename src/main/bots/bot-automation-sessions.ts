@@ -33,6 +33,7 @@ export type BotAutomationSessionDependencies = {
     gates?: {
       beforeFirstMessage?: () => void | Promise<void>
       beforeDelivery?: () => boolean
+      lightModel?: boolean
     }
   ) => Promise<string>
   homeOf: BotAutomationSessions['homeOf']
@@ -81,7 +82,16 @@ export function botAutomationSessions(
   return {
     startConversation: async (
       bot,
-      { text, title, sessionId: named, run, actsFor, beforeFirstMessage, beforeDelivery }
+      {
+        text,
+        title,
+        sessionId: named,
+        run,
+        actsFor,
+        beforeFirstMessage,
+        beforeDelivery,
+        lightModel
+      }
     ) => {
       const clientMessageId = run?.messageId ?? randomUUID()
       const sessionId = await deps.startSession(
@@ -90,7 +100,9 @@ export function botAutomationSessions(
         { text, clientMessageId, ...(run ? { run } : {}) },
         actsFor,
         named,
-        ...(beforeFirstMessage || beforeDelivery ? [{ beforeFirstMessage, beforeDelivery }] : [])
+        ...(beforeFirstMessage || beforeDelivery || lightModel
+          ? [{ beforeFirstMessage, beforeDelivery, lightModel }]
+          : [])
       )
       return {
         sessionId,
