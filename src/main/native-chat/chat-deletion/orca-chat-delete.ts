@@ -278,6 +278,8 @@ export async function deleteOrcaChat(
       reason: 'deleted'
     })
   }
+  const bindingsStore = getDefaultProjectBotBindingsStore()
+  await bindingsStore.ready
   for (const record of chat.records) {
     // It never reads for its Runs again: their open worker asks are told now.
     // After a bot handover no Run is bound here, so this only covers an early return.
@@ -287,7 +289,7 @@ export async function deleteOrcaChat(
     // Drop hidden Git checkpoint refs and kept capture indexes owned by this chat.
     void host.deleteSessionCheckpoints(record.sessionId)
     // Drop persisted (projectId, botId) -> sessionId binding and tail slot for deleted side chats.
-    getDefaultProjectBotBindingsStore().deleteBySessionId(record.sessionId)
+    bindingsStore.deleteBySessionId(record.sessionId)
     getDefaultProjectTailSlotRegistry().delete(record.sessionId)
     if (record.provider === 'antigravity') {
       void deleteAntigravitySessionSlot(getProfileUserDataPath(), record.sessionId)

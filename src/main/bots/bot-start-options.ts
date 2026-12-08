@@ -23,19 +23,22 @@ export function lightModelOptionsFor(agent: string): Record<string, string> {
   }
 }
 
+const LIGHT_GENERATION_OVERRIDES: Partial<
+  Record<
+    ResolvedSourceControlAiGenerationParams['agentId'],
+    Partial<Pick<ResolvedSourceControlAiGenerationParams, 'model' | 'thinkingLevel'>>
+  >
+> = {
+  antigravity: { model: 'gemini-4-hydrogen', thinkingLevel: 'low' },
+  claude: { model: 'haiku', thinkingLevel: 'off' },
+  codex: { thinkingLevel: 'low' }
+}
+
 export function lightGenerationParamsFor(
   params: ResolvedSourceControlAiGenerationParams
 ): ResolvedSourceControlAiGenerationParams {
-  switch (params.agentId) {
-    case 'antigravity':
-      return { ...params, model: 'gemini-4-hydrogen', thinkingLevel: 'low' }
-    case 'claude':
-      return { ...params, model: 'haiku', thinkingLevel: 'off' }
-    case 'codex':
-      return { ...params, thinkingLevel: 'low' }
-    default:
-      return params
-  }
+  const override = LIGHT_GENERATION_OVERRIDES[params.agentId]
+  return override ? { ...params, ...override } : params
 }
 
 /**

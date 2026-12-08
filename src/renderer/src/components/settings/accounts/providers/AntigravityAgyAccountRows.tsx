@@ -5,14 +5,14 @@ import type {
   AntigravityAccountSummary
 } from '../../../../../../shared/agent-accounts/antigravity/antigravity-account-types'
 import { getOptionalEmailAccountPrimaryLabel } from '../../../../../../shared/agent-accounts/managed-account-display-names'
-import { openAppHttpLinkFromAnchor } from '@/lib/browser/navigation/app-http-link-open'
 import { Button } from '../../../ui/button'
 import { Label } from '../../../ui/label'
 import { AntigravityChatSignInFlowPanel } from '../../../provider-accounts/AntigravityChatSignInFlowPanel'
 import type { AntigravityChatSignInControls } from '../../../provider-accounts/use-antigravity-chat-sign-in'
-import { AccountCard, AccountCardPlaceholder, AccountCardTag } from '../account-card'
+import { AccountCard, AccountCardPlaceholder } from '../account-card'
 import type { AccountsPanePaused } from '../account-pause-button'
 import { SavedAccountList } from '../provider-account-list'
+import { AntigravityAdcNoticeCard, AntigravityNotSignedInCard } from './AntigravityAgyNoticeCards'
 import {
   ActionError,
   AntigravityReauthButton,
@@ -131,31 +131,7 @@ export function AntigravityAgyAccountRows({
   )
   const cards: React.ReactNode[] = []
   if (adc) {
-    cards.push(
-      <AccountCard
-        key="adc"
-        title={t('accounts.antigravity.adcTitle', 'gcloud credentials')}
-        tags={
-          <AccountCardTag tone="runtime">
-            {t('accounts.antigravity.environment', 'Environment')}
-          </AccountCardTag>
-        }
-        detail={
-          <span className="min-w-0">
-            {/* Chats in Orca's own agy home (Gemini API key, Enterprise) launch without it. */}
-            {state?.chatUsesAgy || state?.chatAgySignedOut
-              ? t(
-                  'accounts.antigravity.adcAuth',
-                  'AGY_ADC_AUTH is set, so agy and chats use gcloud · unset it to use a Google account'
-                )
-              : t(
-                  'accounts.antigravity.adcAuthTerminal',
-                  'AGY_ADC_AUTH is set, so agy in the terminal uses gcloud · unset it to use a Google account'
-                )}
-          </span>
-        }
-      />
-    )
+    cards.push(<AntigravityAdcNoticeCard key="adc" state={state} />)
   }
   if (error && state && error.accountId === null && !currentCard) {
     cards.push(
@@ -188,38 +164,13 @@ export function AntigravityAgyAccountRows({
   // A running sign-in takes the current login's place; its panel sits under the header.
   if (!signingIn && state && !state.currentAccount) {
     cards.push(
-      <AccountCard
+      <AntigravityNotSignedInCard
         key="signed-out"
-        title={t('accounts.antigravity.notSignedIn', 'Not signed in')}
-        detail={
-          <DetailLines>
-            {currentError ??
-              signInAlert ??
-              (signIn ? null : (
-                <span>
-                  {t('accounts.antigravity.runAgy', 'Run agy on this host to sign in')}
-                  {' · '}
-                  <a
-                    className="text-foreground underline underline-offset-2"
-                    href="https://antigravity.google/docs/cli/install/"
-                    target="_blank"
-                    onClick={openAppHttpLinkFromAnchor}
-                    rel="noopener noreferrer"
-                  >
-                    {t('accounts.antigravity.signInHelp', 'Sign-in help')}
-                  </a>
-                </span>
-              ))}
-            {changed ? changedNote : null}
-          </DetailLines>
-        }
-        actions={
-          signIn ? (
-            <Button size="xs" disabled={signIn.signInDisabled} onClick={signIn.start}>
-              {t('accounts.antigravity.signInGoogle', 'Sign in with Google')}
-            </Button>
-          ) : undefined
-        }
+        currentError={currentError}
+        signInAlert={signInAlert}
+        signIn={signIn}
+        changed={changed}
+        changedNote={changedNote}
       />
     )
   } else if (!signingIn && unread) {

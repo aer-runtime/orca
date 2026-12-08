@@ -1,27 +1,32 @@
 import * as z from 'zod'
+import { lazyZodSchema } from '../schema/lazy-zod-schema'
 
 declare const ORCA_EDITION_MODE: 'personal-fleet' | 'commercial-studio' | undefined
 declare const ORCA_CLOUD_CONTROL_PLANE_URL: string | null | undefined
 
-export const EditionModeSchema = z.enum(['personal-fleet', 'commercial-studio'])
+export const EditionModeSchema = lazyZodSchema(() =>
+  z.enum(['personal-fleet', 'commercial-studio'])
+)
 export type EditionMode = z.infer<typeof EditionModeSchema>
 
-export const ProjectionModeSchema = z.enum(['by-project', 'by-expert'])
+export const ProjectionModeSchema = lazyZodSchema(() => z.enum(['by-project', 'by-expert']))
 export type ProjectionMode = z.infer<typeof ProjectionModeSchema>
 
-export const EditionPolicySchema = z.object({
-  mode: EditionModeSchema,
-  /** Commercial: true exposes only 1 concierge in sidebar; Personal: false exposes all experts. */
-  singleConciergeUi: z.boolean(),
-  /** Default concierge bot ID (when null, resolves to first concierge-role or folder='bot' bot). */
-  conciergeBotId: z.string().min(1).nullable(),
-  /** Cockpit default projection mode. */
-  defaultProjection: ProjectionModeSchema,
-  /** Whether to enable commercial humanized copy pack (Worktree->任务空间, PTY->运行环境). */
-  humanizedCopyPack: z.boolean(),
-  /** Closed-source cloud control plane URL; null for local personal-fleet builds. */
-  cloudControlPlaneUrl: z.string().url().nullable()
-})
+export const EditionPolicySchema = lazyZodSchema(() =>
+  z.object({
+    mode: EditionModeSchema,
+    /** Commercial: true exposes only 1 concierge in sidebar; Personal: false exposes all experts. */
+    singleConciergeUi: z.boolean(),
+    /** Default concierge bot ID (when null, resolves to first concierge-role or folder='bot' bot). */
+    conciergeBotId: z.string().min(1).nullable(),
+    /** Cockpit default projection mode. */
+    defaultProjection: ProjectionModeSchema,
+    /** Whether to enable commercial humanized copy pack (Worktree->任务空间, PTY->运行环境). */
+    humanizedCopyPack: z.boolean(),
+    /** Closed-source cloud control plane URL; null for local personal-fleet builds. */
+    cloudControlPlaneUrl: z.string().url().nullable()
+  })
+)
 export type EditionPolicy = z.infer<typeof EditionPolicySchema>
 
 export const DEFAULT_PERSONAL_EDITION_POLICY: EditionPolicy = {

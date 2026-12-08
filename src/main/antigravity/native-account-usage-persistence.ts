@@ -3,7 +3,7 @@ import type {
   ProviderRateLimits,
   RateLimitRuntimeTarget
 } from '../../shared/agent-usage/rate-limits/rate-limit-types'
-import { syncRefreshedAntigravityUsageProbeToken } from './antigravity-isolated-profile'
+import { syncRefreshedAntigravityUsageProbeToken } from './antigravity-isolated-launch-route'
 import type { AntigravityAccountStore, AntigravityAccountVault } from './native-account-store'
 import type { AntigravityNativeCredential } from './native-credential-codec'
 import {

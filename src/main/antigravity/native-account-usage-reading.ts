@@ -7,10 +7,8 @@ import {
   resolveStoredAntigravityAccountProxy,
   type ResolvedAntigravityAccountProxy
 } from './antigravity-account-proxy-env'
-import {
-  antigravityIsolatedProfileDir,
-  hydrateAntigravityUsageProbeHome
-} from './antigravity-isolated-profile'
+import { antigravityIsolatedProfileDir } from './antigravity-isolated-profile'
+import { hydrateAntigravityUsageProbeHome } from './antigravity-isolated-launch-route'
 import {
   persistAntigravityUsageReading,
   seedAntigravityCachedUsageWithActive

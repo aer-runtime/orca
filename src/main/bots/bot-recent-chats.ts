@@ -97,6 +97,7 @@ export async function readBotRecentChats(
   }
   const rows = await readBotChats(runtime, bot, sessionId)
   const bindingsStore = getDefaultProjectBotBindingsStore()
+  await bindingsStore.ready
   const currentProjectId = bindingsStore.findProjectIdBySessionId(sessionId)
   const candidates = filterRecentChatsByProjectScope(
     rows.map((row) => ({

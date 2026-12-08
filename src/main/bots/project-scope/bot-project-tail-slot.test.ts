@@ -48,7 +48,7 @@ describe('ProjectTailSlotRegistry & ProjectBotBindingsStore', () => {
     expect(after?.text).not.toContain('[Active Worktree:')
   })
 
-  it('persists (projectId, botId) -> sessionId bindings across store reloads with zero DDL', () => {
+  it('persists (projectId, botId) -> sessionId bindings across store reloads with zero DDL', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'orca-proj-bot-bindings-'))
     const file = join(dir, 'project-bot-bindings.json')
     try {
@@ -59,13 +59,16 @@ describe('ProjectTailSlotRegistry & ProjectBotBindingsStore', () => {
         sessionId: 'sess-uuid-1234',
         updatedAt: 1700000000000
       })
+      await store1.flush?.()
 
       const store2 = createProjectBotBindingsStore(file)
+      await store2.ready
       expect(store2.get('proj-1', 'bot-chief')?.sessionId).toBe('sess-uuid-1234')
       expect(store2.findProjectIdBySessionId('sess-uuid-1234')).toBe('proj-1')
       expect(store2.listByProject('proj-1')).toHaveLength(1)
 
       store2.deleteBySessionId('sess-uuid-1234')
+      await store2.flush?.()
       expect(store2.get('proj-1', 'bot-chief')).toBeUndefined()
     } finally {
       rmSync(dir, { recursive: true, force: true })
@@ -98,12 +101,13 @@ describe('ProjectTailSlotRegistry & ProjectBotBindingsStore', () => {
     expect(typeof createProjectTailSlotReader(() => ({ getProjects: () => [] }))).toBe('function')
   })
 
-  it('recovers gracefully when bindings JSON file is corrupt', () => {
+  it('recovers gracefully when bindings JSON file is corrupt', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'orca-proj-bot-corrupt-'))
     const file = join(dir, 'project-bot-bindings.json')
     try {
       writeFileSync(file, '{not-valid-json', 'utf8')
       const store = createProjectBotBindingsStore(file)
+      await store.ready
       expect(store.listByProject('proj-1')).toEqual([])
       store.set({
         projectId: 'proj-1',
@@ -111,6 +115,7 @@ describe('ProjectTailSlotRegistry & ProjectBotBindingsStore', () => {
         sessionId: 'sess-1',
         updatedAt: 1700000000000
       })
+      await store.flush?.()
       expect(store.get('proj-1', 'bot-1')?.sessionId).toBe('sess-1')
     } finally {
       rmSync(dir, { recursive: true, force: true })

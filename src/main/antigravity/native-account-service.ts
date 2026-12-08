@@ -23,10 +23,11 @@ import type {
   StoredAntigravityAccount
 } from './native-account-store'
 import * as loginView from './native-account-login-view'
+import type { AntigravityLaunchRestore } from './native-account-launch-restore'
 import {
-  prepareAntigravityLoginForLaunch,
-  type AntigravityLaunchRestore
-} from './native-account-launch-restore'
+  runAntigravityPrepareForLaunch,
+  runAntigravityPromptFreeUsageOp
+} from './native-account-service-launch'
 import type { AntigravityUsageReadDeps } from './native-account-usage-reading'
 import {
   buildAntigravityServiceSummary,
@@ -190,15 +191,15 @@ export class AntigravityAccountService {
     duringPrompt: 'parallel' | 'skip' = 'skip',
     signal?: AbortSignal
   ): Promise<T | undefined> {
-    if (signal?.aborted || (this.prompting > 0 && duringPrompt === 'skip')) {
-      return Promise.resolve(undefined)
-    }
-    if (this.prompting > 0) {
-      return operation(this.usageReadDeps(), false)
-    }
-    return this.serialize(
-      async () => (signal?.aborted ? undefined : operation(this.usageReadDeps(), true)),
-      false
+    return runAntigravityPromptFreeUsageOp(
+      {
+        isPrompting: () => this.prompting > 0,
+        usageReadDeps: () => this.usageReadDeps(),
+        serialize: (op, mayPrompt) => this.serialize(op, mayPrompt)
+      },
+      operation,
+      duringPrompt,
+      signal
     )
   }
 
@@ -242,24 +243,6 @@ export class AntigravityAccountService {
     )
   }
 
-  private saveCurrentLogin(
-    vault: AntigravityAccountVault,
-    current: AntigravityNativeCredential,
-    options?: saved.AntigravityLoginSaveOptions
-  ) {
-    return saved.saveAntigravityLogin(vault, current, options, {
-      store: this.store,
-      withVaultWrite: this.withVaultWrite,
-      readNative: () => this.backend.read(),
-      now: this.now,
-      matches: (account, login) => this.matches(account, login),
-      identifyToSave: (login, saveOptions) =>
-        this.rewrittenLogins.identifyToSave(login, saveOptions),
-      updateSnapshot: (target, login) => this.updateSnapshot(target, login),
-      savedAs: (target, accountId, replacing) => this.logins.savedAs(target, accountId, replacing)
-    })
-  }
-
   /** `switched` hears a write of agy's login as soon as it lands, even if a check after it fails,
    *  with the selection it replaced (read in this serialized step, so each sees its own). */
   selectAccount(
@@ -294,34 +277,17 @@ export class AntigravityAccountService {
    *  other account work runs, reads agy's login only briefly, and not again once that failed.
    *  Returns the selected account ('' when none) agy's login holds; null when `quiet` left it unread. */
   prepareForLaunch(options: { mayPrompt?: boolean; quiet?: boolean } = {}): Promise<string | null> {
-    return prepareAntigravityLoginForLaunch(
+    return runAntigravityPrepareForLaunch(
       {
         ...this.opsContext(),
-        readWithoutPrompt: this.backend.readWithoutPrompt?.bind(this.backend),
         launchRestore: this.launchRestore,
+        withVaultWrite: this.withVaultWrite,
         isPrompting: () => this.prompting > 0,
-        matches: (account, current) => this.matches(account, current),
         reconcile: async (id, quiet) => {
           const result = await this.reconcile(id, quiet)
           commit.requireVerifiedLogin(result)
           return result
         },
-        identifyForLaunch: (current) => this.rewrittenLogins.identifyForLaunch(current),
-        readNative: () => this.backend.read(),
-        persistVerifiedLogin: (fingerprint) =>
-          this.withVaultWrite(async () => {
-            await this.logins.known(await this.store.read(), fingerprint, true)
-          }),
-        saveCurrentLogin: (vault, current, replacing) =>
-          this.saveCurrentLogin(vault, current, { replacing }),
-        switchNative: (selected, current) =>
-          commit.writeAndVerifyAntigravitySelection(
-            this.backend,
-            selected,
-            current,
-            this.matches.bind(this),
-            this.logins
-          ),
         serialize: (operation, mayPrompt) => this.serialize(operation, mayPrompt)
       },
       options

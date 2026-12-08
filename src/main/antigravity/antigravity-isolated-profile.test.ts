@@ -11,9 +11,9 @@ import {
   antigravityProfileFolderName,
   hydrateAntigravityIsolatedProfile,
   isAntigravityIsolatedProfileHome,
-  isAntigravityIsolatedProfileHomePath,
-  resolveAntigravityLaunchRoute
+  isAntigravityIsolatedProfileHomePath
 } from './antigravity-isolated-profile'
+import { resolveAntigravityLaunchRoute } from './antigravity-isolated-launch-route'
 import { isAntigravityHostAccountHome } from './antigravity-host-acp'
 import { antigravityOrcaHomeFolder } from './antigravity-agy-orca-home'
 import { credential } from './native-account-test-fixtures'

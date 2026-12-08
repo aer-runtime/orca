@@ -52,6 +52,7 @@ export async function ensureProjectChat(
   deps: EnsureProjectChatDeps = {}
 ): Promise<EnsureProjectChatResult> {
   const bindingsStore = deps.bindingsStore ?? getDefaultProjectBotBindingsStore()
+  await bindingsStore.ready
   const tailSlotRegistry = deps.tailSlotRegistry ?? getDefaultProjectTailSlotRegistry()
   const isSessionAlive = deps.isSessionAlive ?? defaultIsSessionAlive
   const store = runtime.requireStore()
@@ -141,9 +142,10 @@ export async function ensureProjectChat(
   )
 }
 
-export function listProjectChats(
+export async function listProjectChats(
   projectId: string,
   bindingsStore: ProjectBotBindingsStore = getDefaultProjectBotBindingsStore()
-): ProjectBotChatBinding[] {
+): Promise<ProjectBotChatBinding[]> {
+  await bindingsStore.ready
   return bindingsStore.listByProject(projectId)
 }
