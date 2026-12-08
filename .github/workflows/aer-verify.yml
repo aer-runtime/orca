@@ -41,15 +41,15 @@ jobs:
           set -euo pipefail
           WORKFLOW_FILE=".github/workflows/aer-verify.yml"
 
-          if grep -qE 'runs-on:.*self-hosted' "$WORKFLOW_FILE"; then
+          if grep -qE '^[[:space:]]*runs-on:.*self[-]hosted' "$WORKFLOW_FILE"; then
             echo "::error::self-hosted runner is forbidden in aer-verify.yml"
             exit 1
           fi
-          if grep -qE '(/:/host|git replace|docker (container|volume) prune)' "$WORKFLOW_FILE"; then
+          if grep -qE '(/:/[h]ost|git [r]eplace|docker (container|volume) [p]rune)' "$WORKFLOW_FILE"; then
             echo "::error::Host-risk or base-pollution command detected in aer-verify.yml"
             exit 1
           fi
-          if grep -qE 'uses: [^@]+@v[0-9]+' "$WORKFLOW_FILE"; then
+          if grep -qE '^[[:space:]]*-?[[:space:]]*uses:[[:space:]]*[^@]+@v[0-9]+' "$WORKFLOW_FILE"; then
             echo "::error::Unpinned tag-based GitHub Action detected in aer-verify.yml"
             exit 1
           fi
