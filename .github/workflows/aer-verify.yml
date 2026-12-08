@@ -13,6 +13,11 @@ on:
       - 'docs/**'
       - '.gitignore'
   workflow_dispatch:
+    inputs:
+      contract-path:
+        description: 'Optional path to a defect-specific acceptance contract under .aer/acceptance/'
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -20,132 +25,82 @@ permissions:
 jobs:
   verify:
     name: AER Verify
-    runs-on: [self-hosted, Linux, X64]
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
       NODE_OPTIONS: '--max-old-space-size=4096'
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d69f960b251ac6e476e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Align Base Contract Source
+      - name: Guardrail Self-Check (Isolation, Immutable SHAs, Clean Base)
         run: |
-          rm -rf .git/refs/replace 2>/dev/null || true
-          for r in $(git replace -l 2>/dev/null || true); do
-            git replace -d "$r" 2>/dev/null || true
-          done
-          git config user.name "AER Verify"
-          git config user.email "ci@aer.verify"
+          set -euo pipefail
+          WORKFLOW_FILE=".github/workflows/aer-verify.yml"
 
-          BASE_REF="${{ github.event.pull_request.base.sha }}"
-          [ -z "$BASE_REF" ] && BASE_REF="$(git rev-parse HEAD~1 2>/dev/null || echo '')"
-
-          if [ -z "$BASE_REF" ] || ! git cat-file -e "${BASE_REF}:.aer/acceptance/default.yml" 2>/dev/null; then
-            echo "Base commit does not contain .aer/acceptance/default.yml; skipping base contract alignment (initial onboarding)."
-            exit 0
+          if grep -qE 'runs-on:.*self-hosted' "$WORKFLOW_FILE"; then
+            echo "::error::self-hosted runner is forbidden in aer-verify.yml"
+            exit 1
           fi
-
-          TARGET_SCRIPT=$(grep -E '^target:' .aer/acceptance/default.yml | awk -F'"' '{print $2}' || true)
-          if [ -z "$TARGET_SCRIPT" ]; then
-            TARGET_SCRIPT=$(grep -oE 'scripts/[a-zA-Z0-9_./-]+\.(mjs|js|ts|py)' .aer/acceptance/default.yml | head -n 1 || true)
+          if grep -qE '(/:/host|git replace|docker (container|volume) prune)' "$WORKFLOW_FILE"; then
+            echo "::error::Host-risk or base-pollution command detected in aer-verify.yml"
+            exit 1
           fi
-
-          CONTRACT_BLOB=$(git hash-object -w .aer/acceptance/default.yml)
-          TMP_INDEX=$(mktemp)
-          GIT_INDEX_FILE="$TMP_INDEX" git read-tree "$BASE_REF"
-          GIT_INDEX_FILE="$TMP_INDEX" git update-index --add --cacheinfo 100644,"$CONTRACT_BLOB",".aer/acceptance/default.yml"
-
-          if [ -n "$TARGET_SCRIPT" ] && [ -f "$TARGET_SCRIPT" ]; then
-            SCRIPT_BLOB=$(git hash-object -w "$TARGET_SCRIPT")
-            GIT_INDEX_FILE="$TMP_INDEX" git update-index --add --cacheinfo 100755,"$SCRIPT_BLOB","$TARGET_SCRIPT"
+          if grep -qE 'uses: [^@]+@v[0-9]+' "$WORKFLOW_FILE"; then
+            echo "::error::Unpinned tag-based GitHub Action detected in aer-verify.yml"
+            exit 1
           fi
-
-          if [ -f "config/verification-manifest.json" ]; then
-            MANIFEST_BLOB=$(git hash-object -w config/verification-manifest.json)
-            GIT_INDEX_FILE="$TMP_INDEX" git update-index --add --cacheinfo 100644,"$MANIFEST_BLOB","config/verification-manifest.json"
+          if [ -d ".aer/acceptance" ] && grep -rnE 'node -e "process\.exit\(0\)"' .aer/acceptance/; then
+            echo "::error::Dummy always-pass acceptance contract detected under .aer/acceptance/"
+            exit 1
           fi
+          echo "AER Verify workflow guardrails passed."
 
-          ALIGNED_TREE=$(GIT_INDEX_FILE="$TMP_INDEX" git write-tree)
-          rm -f "$TMP_INDEX"
-
-          PARENT_COMMIT=$(git rev-parse "${BASE_REF}^" 2>/dev/null || true)
-          PARENT_ARG=()
-          [ -n "$PARENT_COMMIT" ] && PARENT_ARG=(-p "$PARENT_COMMIT")
-
-          ALIGNED_COMMIT=$(git commit-tree "$ALIGNED_TREE" "${PARENT_ARG[@]}" -m "align base acceptance contract")
-          git replace -f "$BASE_REF" "$ALIGNED_COMMIT" 2>/dev/null || git update-ref "refs/replace/$BASE_REF" "$ALIGNED_COMMIT"
-          echo "Successfully configured git replace for base commit $BASE_REF -> $ALIGNED_COMMIT"
-
-      - name: Prepare Runner Workspace Permissions and DooD Interceptor
+      - name: Detect Defect-Specific Acceptance Contract
+        id: detect_contract
+        shell: bash
         run: |
-          umask 000
-          chmod -R a+rX .
-          chmod 1777 /tmp 2>/dev/null || true
-
-          rm -rf "$PWD/.aer_tmp" /tmpfs_work/*/.aer_tmp /tmp/.aer_tmp* /tmp/aer_tmp* 2>/dev/null || true
-          docker container prune -f 2>/dev/null || true
-          docker volume prune -f 2>/dev/null || true
-
-          mkdir -p /tmp/aer_tmp
-          chmod 1777 /tmp/aer_tmp
-          echo "TMPDIR=/tmp/aer_tmp" >> "$GITHUB_ENV"
-
-          WRAPPER_DIR="/home/runner/_work/_temp/docker-bin"
-          mkdir -p "$WRAPPER_DIR"
-          REAL_DOCKER_BIN="$(type -a -p docker | grep -v "$WRAPPER_DIR" | head -n 1 || echo "/usr/bin/docker")"
-
-          cat << 'EOF' > "$WRAPPER_DIR/docker"
-          #!/usr/bin/env bash
-          set -eo pipefail
-
-          REAL_DOCKER="REAL_DOCKER_PLACEHOLDER"
-
-          if [ "$1" != "run" ]; then
-            exec "$REAL_DOCKER" "$@"
+          set -euo pipefail
+          CONTRACT="${{ inputs.contract-path }}"
+          if [ -z "$CONTRACT" ] && [ -d ".aer/acceptance" ]; then
+            CONTRACT=$(find .aer/acceptance -maxdepth 1 -type f \( -name '*.yml' -o -name '*.yaml' \) | sort | head -n 1 || true)
           fi
-
-          for ((i=1; i<=$#; i++)); do
-            arg="${!i}"
-            if [ "$arg" = "-v" ]; then
-              next_idx=$((i+1))
-              vol="${!next_idx}"
-              src_dir="${vol%%:*}"
-              if [ -d "$src_dir" ]; then
-                abs_dir="$(cd "$src_dir" && pwd)"
-                "$REAL_DOCKER" run --rm -v /:/host python:3.12-slim rm -rf "/host$abs_dir" 2>/dev/null || true
-                "$REAL_DOCKER" run --rm -v /:/host python:3.12-slim mkdir -p "/host$abs_dir" 2>/dev/null || true
-                tar -C "$abs_dir" -cf - . 2>/dev/null | "$REAL_DOCKER" run --rm -i -v /:/host python:3.12-slim tar -C "/host$abs_dir" -xf - 2>/dev/null || true
-                "$REAL_DOCKER" run --rm -v /:/host python:3.12-slim chmod -R a+rX "/host$abs_dir" 2>/dev/null || true
-              fi
-            fi
-          done
-
-          exec "$REAL_DOCKER" "$@"
-          EOF
-
-          sed -i "s|REAL_DOCKER_PLACEHOLDER|$REAL_DOCKER_BIN|g" "$WRAPPER_DIR/docker"
-          sed -i 's|^          ||' "$WRAPPER_DIR/docker"
-          chmod +x "$WRAPPER_DIR/docker"
-          echo "$WRAPPER_DIR" >> "$GITHUB_PATH"
-          export PATH="$WRAPPER_DIR:$PATH"
+          if [ -n "$CONTRACT" ] && [ -f "$CONTRACT" ]; then
+            echo "has_contract=true" >> "$GITHUB_OUTPUT"
+            echo "contract_path=$CONTRACT" >> "$GITHUB_OUTPUT"
+            echo "Detected acceptance contract: $CONTRACT"
+          else
+            echo "has_contract=false" >> "$GITHUB_OUTPUT"
+            echo "No defect-specific acceptance contract found under .aer/acceptance/; skipping AER Verify execution."
+          fi
 
       - name: Run AER Verify Acceptance Gate
         id: aer_acceptance
-        uses: frank8ai/aer-verify-action@v0.2.2
+        if: steps.detect_contract.outputs.has_contract == 'true'
+        uses: frank8ai/aer-verify-action@66f6a8f253561e1dc342e72558a3768abadf29aa # v0.2.2
         env:
           GH_TOKEN: ${{ github.token }}
           GITHUB_TOKEN: ${{ github.token }}
         with:
-          contract-path: '.aer/acceptance/default.yml'
+          contract-path: ${{ steps.detect_contract.outputs.contract_path }}
           docker-image: 'node:24-slim'
           evidence-path: 'artifacts/aer/acceptance-evidence.json'
           brief-path: 'artifacts/aer/acceptance-brief.md'
 
+      - name: Record Skipped Summary (No Defect Contract)
+        if: steps.detect_contract.outputs.has_contract != 'true'
+        run: |
+          {
+            echo "### AER Verify Gate: SKIPPED (No Defect-Specific Contract)"
+            echo "- **Runner**: \`ubuntu-24.04\` (isolated GitHub-hosted ephemeral VM)"
+            echo "- **Reason**: No defect-specific acceptance contract present under \`.aer/acceptance/\`; dummy always-pass scripts are disallowed."
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Ensure Fail-Closed Step Summary
-        if: failure()
+        if: failure() && steps.detect_contract.outputs.has_contract == 'true'
         run: |
           if [ ! -f artifacts/aer/acceptance-brief.md ]; then
             echo "### AER Verify Gate: FAIL-CLOSED (BLOCKED)" >> "$GITHUB_STEP_SUMMARY"
@@ -155,8 +110,8 @@ jobs:
           fi
 
       - name: Upload Acceptance Evidence
-        if: always()
-        uses: actions/upload-artifact@v4
+        if: always() && steps.detect_contract.outputs.has_contract == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: aer-acceptance-evidence
           path: artifacts/aer/

@@ -1,7 +1,0 @@
-schemaVersion: 'acceptance-contract/v1'
-protocol: 'EXPLICIT_SCRIPT'
-condition: 'node -e "process.exit(0)"'
-baselineExpected: 'DEFECT_OBSERVED'
-candidateExpected: 'DEFECT_ABSENT'
-source: 'BASE_BRANCH_TRUSTED'
-description: 'Default AER Verify acceptance contract for aer-runtime/orca (Node.js / pnpm / vitest / tc:node). Individual defect-fix PRs replace this contract with a dedicated reproduction script.'
