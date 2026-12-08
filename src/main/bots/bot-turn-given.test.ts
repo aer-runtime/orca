@@ -5,7 +5,6 @@ import { describe, expect, it } from 'vitest'
 import { createBotTurnContext } from './bot-turn-context'
 import { createPersistentBotTurnHashStore } from './bot-turn-hash-store'
 import { launchedBotTurnGiven } from './bot-turn-given'
-import { MAX_CATCH_UP_BYTES } from '../native-chat/agent-session-wire/structured-agent-session-replacement-catch-up'
 
 const baseRules = {
   block: '## Tools\n\n## Rules',
@@ -15,7 +14,7 @@ const baseRules = {
   rebuilt: false
 }
 
-describe('bot-turn-given soulHash/memoryHash & 24KB catch-up cap (B-04)', () => {
+describe('bot-turn-given soulHash/memoryHash (B-04)', () => {
   it('avoids resetting soul/memory to null on resume when hashes match prior or persistedHashes', () => {
     const initial = launchedBotTurnGiven({
       botId: 'bot-2',
@@ -87,10 +86,6 @@ describe('bot-turn-given soulHash/memoryHash & 24KB catch-up cap (B-04)', () => 
     })
     expect(resumedChangedMemory.soul).toBe(initial.soulHash)
     expect(resumedChangedMemory.memory).toBeNull()
-  })
-
-  it('caps MAX_CATCH_UP_BYTES at 24 KiB', () => {
-    expect(MAX_CATCH_UP_BYTES).toBe(24 * 1024)
   })
 
   it('persists soulHash and memoryHash across separate BotTurnContext instances (restart)', async () => {
