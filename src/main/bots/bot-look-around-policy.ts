@@ -79,8 +79,11 @@ const REFUSED_ARGUMENTS: Record<string, (word: string) => boolean> = {
   // Output files, external programs, and pathspec magic.
   git: (word) =>
     word.startsWith('-c') ||
+    word.startsWith('-C') ||
     /^-[^-]*o/.test(word) ||
-    /^--(output|exec|ext-diff|textconv|upload-pack|receive-pack)/.test(word) ||
+    /^--(output|exec|exec-path|ext-diff|textconv|upload-pack|receive-pack|config-env|git-dir|work-tree|no-index|paginate|namespace)/.test(
+      word
+    ) ||
     word.startsWith(':')
 }
 
