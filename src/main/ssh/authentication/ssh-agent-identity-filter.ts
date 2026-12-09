@@ -27,7 +27,9 @@ function comparablePublicKey(key: AgentPublicKey): ParsedKey | Buffer | string {
 function defineIdentityFilteredAgent() {
   return class IdentityFilteredAgent extends loadSsh2().BaseAgent<ParsedKey | Buffer | string> {
     readonly kind = 'identity-filtered-agent'
-    declare getStream?: BaseAgent['getStream']
+    // Security invariant: NEVER forward raw underlying agent.getStream; doing so bypasses
+    // identity filtering and exposes every key in the host SSH agent.
+    readonly getStream = undefined
 
     constructor(
       readonly socketPath: string,
@@ -35,9 +37,11 @@ function defineIdentityFilteredAgent() {
       private readonly allowedKeys: ParsedKey[]
     ) {
       super()
-      if (agent.getStream) {
-        this.getStream = agent.getStream.bind(agent)
-      }
+    }
+
+    private isAllowedKey(key: AgentPublicKey): boolean {
+      const target = comparablePublicKey(key)
+      return this.allowedKeys.some((allowedKey) => allowedKey.equals(target))
     }
 
     getIdentities(callback: IdentityCallback): void {
@@ -48,9 +52,7 @@ function defineIdentityFilteredAgent() {
         }
         callback(
           undefined,
-          keys?.filter((key) =>
-            this.allowedKeys.some((allowedKey) => allowedKey.equals(comparablePublicKey(key)))
-          ) ?? []
+          keys?.filter((key) => this.isAllowedKey(key)) ?? []
         )
       })
     }
@@ -61,6 +63,13 @@ function defineIdentityFilteredAgent() {
       optionsOrCallback?: SigningRequestOptions | SignCallback,
       callback?: SignCallback
     ): void {
+      const done = typeof optionsOrCallback === 'function' ? optionsOrCallback : callback
+      if (!this.isAllowedKey(pubKey)) {
+        done?.(
+          new Error('ERR_SSH_AGENT_KEY_NOT_ALLOWED: requested public key is not in allowedKeys')
+        )
+        return
+      }
       if (typeof optionsOrCallback === 'function') {
         this.agent.sign(pubKey, data, optionsOrCallback)
         return

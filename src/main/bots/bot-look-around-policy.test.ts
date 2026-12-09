@@ -116,7 +116,16 @@ const BASH: readonly (readonly [string, string])[] = [
   ['gh api repos/o/r -X POST', '"gh api" isn\'t a read'],
   ['gh pr view 12 --web=true', '"gh pr view" may only read github.com'],
   ['git log --output=x', '"--output" makes "git log" more than a read'],
-  ['git branch -D main', '"git branch" may only list branches']
+  ['git branch -D main', '"git branch" may only list branches'],
+  // P0-3: git config-env, repo/tree redirection, and --no-index arbitrary file read bypasses.
+  ['git status --config-env=core.fsmonitor=evil', '"--config-env" makes "git status" more than a read'],
+  ['git status -C /etc', '"-C" makes "git status" more than a read'],
+  ['git -C /etc status', '"git" isn\'t a read'],
+  ['git log --git-dir=/tmp/attacker.git', '"--git-dir" makes "git log" more than a read'],
+  ['git status --work-tree=/', '"--work-tree" makes "git status" more than a read'],
+  ['git diff --no-index /etc/passwd /etc/hosts', '"--no-index" makes "git diff" more than a read'],
+  ['git log --exec-path=/tmp/evil', '"--exec-path" makes "git log" more than a read'],
+  ['git show HEAD', ALLOW]
 ]
 
 const POWERSHELL: readonly (readonly [string, string])[] = [
