@@ -14720,6 +14720,9 @@
           "shownPluginCount_other": "{{count}} complementos coincidentes mostrados, incluido este",
           "shownPluginCount_many": "{{count}} complementos coincidentes mostrados, incluido este",
           "samePublisher": "Más elementos incluidos como {{value0}}"
+        },
+        "DeepSeekAccountsSection": {
+          "usingEnvOnHostHelp": "Orca lee DEEPSEEK_API_KEY del entorno del host «{{host}}». Guarda una clave a continuación para usarla en su lugar."
         }
       },
       "right": {
@@ -26930,17 +26933,7 @@
       "addEmoji": "Agregar emoji",
       "addEmojiTooltip": "Agregar emoji (o escribe :)",
       "noEmojiFound": "No se encontraron emojis",
-      "labels": "Etiquetas: {{labels}}",
-      "peek": {
-        "closed": "cerrado",
-        "open": "abierto",
-        "merged": "fusionado",
-        "draft": "borrador",
-        "failing": "fallando",
-        "running": "en curso",
-        "cancelled": "cancelado",
-        "passing": "superado"
-      }
+      "labels": "Etiquetas: {{labels}}"
     },
     "attachments": {
       "updateRuntime": "Actualiza el tiempo de ejecución remoto para cambiar los enlaces del espacio de trabajo",

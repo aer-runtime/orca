@@ -31,7 +31,7 @@ describe('EditionPolicy', () => {
       },
       { kind: 'group' as const, group: { name: 'Core Team' } }
     ]
-    const activity = () => ({ needsYou: false, activityAt: 0, asleep: false })
+    const activity = () => ({ signal: null, activityAt: 0, asleep: false })
 
     const personal = arrangeBotSidebarEntries(entries, DEFAULT_BOT_SIDEBAR_VIEW, activity, {
       singleConciergeUi: false,
