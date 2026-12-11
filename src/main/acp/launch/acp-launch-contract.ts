@@ -22,6 +22,11 @@ import type { AcpModelDiscovery } from '../discovery/acp-model-discovery-policy'
 import type { AcpSessionStarted } from '../protocol/acp-session-setup'
 import type { AcpStructuredLaunch } from './acp-structured-launch-resolution'
 import type {
+  AcpSharedServerArgsResolver,
+  AcpSharedServerRetireScope
+} from './acp-shared-server-retire-scope'
+export type { AcpSharedServerArgsResolver, AcpSharedServerRetireScope }
+import type {
   Implementation,
   InitializeResponse,
   McpServer
@@ -81,43 +86,7 @@ export type AcpPreparedLogin = {
  *  swap, so none names its login and no switch moves it. */
 export type AcpPreparedAccount = AcpPreparedLogin | { foreign: true }
 
-export type AcpSharedServerRetireScope =
-  | 'direct'
-  | 'all'
-  | 'host-shared'
-  | { accountKey: string }
-  | { exceptAccountKey: string }
-
-/** Whether a process login identity falls under a login-invalidation retirement scope. */
-export function matchesSharedServerRetireIdentity(
-  accountKey: string | undefined,
-  hasLoginRevision: boolean,
-  scope: AcpSharedServerRetireScope,
-  isolatedProfile = false
-): boolean {
-  if (scope === 'direct') {
-    return hasLoginRevision
-  }
-  if (scope === 'all') {
-    return accountKey !== undefined || hasLoginRevision
-  }
-  if (scope === 'host-shared') {
-    return !isolatedProfile && (accountKey !== undefined || hasLoginRevision)
-  }
-  if ('accountKey' in scope) {
-    return accountKey === scope.accountKey
-  }
-  return (accountKey !== undefined || hasLoginRevision) && accountKey !== scope.exceptAccountKey
-}
-
-export type AcpSharedServerArgsResolver = (input: {
-  command: string
-  prefixArgs: readonly string[]
-  args: readonly string[]
-  env: Readonly<Record<string, string>>
-  cwd?: string
-  signal?: AbortSignal
-}) => Promise<readonly string[]> | readonly string[]
+export { matchesSharedServerRetireIdentity } from './acp-shared-server-retire-scope'
 
 /** Opaque saved-account keys, where several share one login. A launch records the account its
  *  preparation left the login on (`AcpPreparedAccount`), else `current()` as it spawns. */

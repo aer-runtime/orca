@@ -22,7 +22,7 @@ const BOT_PROJECT_CHAT_LIST_BY_PROJECT_METHOD = defineMethod({
   share: 'not-shared',
   params: BotProjectChatListParamsSchema,
   handler: async (params) => ({
-    bindings: listProjectChats(params.projectId)
+    bindings: await listProjectChats(params.projectId)
   })
 })
 

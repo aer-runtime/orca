@@ -1,23 +1,18 @@
 // What a bot's chats tree is built from on its host, apart from live status, tabs and read state: the
 // chats its records name and the Dispatches they started. The index keeps one per bot between reads;
 // a full build from every record is the same function, and the index's oracle.
-import { teammateHomeTitlesBySession } from '../runtime/agent-session/records/agent-session-record-home-names'
 import { botChatPreviewText } from '../../shared/bots/bot-chat-preview-text'
 import type { AgentSessionConversationView } from '../../shared/agent-session/lifecycle/leases/agent-session-conversation-view'
 import { defaultAgentChatLabel } from '../../shared/agent-session/conversation-naming/agent-session-chat-label'
-import type { Automation } from '../../shared/automations/automation-definition'
-import type { AutomationRun } from '../../shared/automations/history/automation-run'
 import type { Bot } from '../../shared/bot-types'
 import { botOfHomeWorkspace } from '../../shared/bots/bot-homes'
 import type { BotChatOrigin, BotChatTreeChat } from '../../shared/bots/bot-chat-tree'
 import { HOME_CHAT_TITLE } from '../../shared/bots/bot-chat-tree-model'
-import { botHomeRoots, botHomes, type BotHomeOf } from '../../shared/bots/bot-home-of'
-import type { ExternalConversationLink } from '../../shared/connectors/external-conversation-link'
+import { botHomeRoots, type BotHomeOf } from '../../shared/bots/bot-home-of'
 import {
   isOrcaSessionId,
   type OrcaSessionId
 } from '../../shared/agent-session/identity/orca-session-address'
-import { folderWorkspaceKey } from '../../shared/workspace/identity/workspace-scope'
 import { createCanonicalOrcaSessionResolver } from '../runtime/orchestration/addressing/session-lineage/canonical-orca-session-id'
 import {
   resolveLineageRunningSession,
@@ -34,68 +29,16 @@ import {
   type SessionPartyReader
 } from '../runtime/orchestration/addressing/session-party-reader'
 import { botChatRecordEmpty, botChatRecordRow } from '../runtime/rpc/methods/bots-chats'
-import { automationRuns, type BotActivityHost } from './bot-activity-host'
 import { isBotBackgroundRun, type BotBackgroundRuns } from './bot-background-run-records'
 import { BotDispatchPlacement } from './bot-chat-dispatches'
 import { chatPaneKey } from '../../shared/agent-session/view/structured-agent-session-projection'
 import { terminalRunChatId } from './bot-chat-tree-rows'
 import { getDefaultProjectBotBindingsStore } from '../persistence/project-bot-bindings-store'
+import { botChatInputsKey, type BotChatInputs } from './bot-chat-inputs'
+export { botChatInputsKey, readBotChatInputs, type BotChatInputs } from './bot-chat-inputs'
 
 // As the chat tabs name an unnamed chat; a host string, like the tab titles it stands beside.
 const NEW_CHAT_TITLE = 'New chat'
-
-/** What, besides its records, a bot's chats come from: its links, automations and their runs. */
-export type BotChatInputs = {
-  bot: Bot
-  workspaceId: string
-  links: readonly ExternalConversationLink[]
-  automationById: ReadonlyMap<string, Automation>
-  runs: readonly AutomationRun[]
-}
-
-export function readBotChatInputs(
-  host: Pick<BotActivityHost, 'externalConversations' | 'automations' | 'automationRuns'>,
-  bot: Bot
-): BotChatInputs {
-  const workspaceId = folderWorkspaceKey(bot.folderWorkspaceId)
-  const automations = host
-    .automations()
-    .filter((automation) => automation.workspaceId === workspaceId)
-  return {
-    bot,
-    workspaceId,
-    links: host.externalConversations(bot.folderWorkspaceId),
-    automationById: new Map(automations.map((automation) => [automation.id, automation])),
-    runs: automationRuns(host, automations)
-  }
-}
-
-/** Everything in the inputs a base depends on: which sessions and panes are the bot's, and how each
- *  chat's origin names it. Live run state and seen marks are read fresh on every read. */
-export function botChatInputsKey(inputs: BotChatInputs): string {
-  const { bot } = inputs
-  // Runs without a chat session or terminal pane never enter chats, originBySessionId, or placement.
-  const activeRuns = inputs.runs.filter((run) => Boolean(run.chatSessionId || run.terminalPaneKey))
-  return JSON.stringify([
-    bot.folderWorkspaceId,
-    botHomes(bot).map((home) => home.sessionId),
-    // Teammate Homes are titled at read time; a title change must rebuild what was built from it.
-    [...teammateHomeTitlesBySession(bot)],
-    activeRuns.map((run) => [
-      run.id,
-      run.automationId,
-      run.chatSessionId ?? null,
-      run.terminalPaneKey ?? null,
-      inputs.automationById.get(run.automationId)?.name ?? null
-    ]),
-    inputs.links.map((link) => [
-      link.sessionId,
-      link.source,
-      link.place ?? null,
-      link.title ?? null
-    ])
-  ])
-}
 
 /** A chat as its records say it, before live status, tabs and read state. */
 // `liveSessionId`: the lineage's live session, when a /clear moved the chat past its own.

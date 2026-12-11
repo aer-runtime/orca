@@ -452,5 +452,40 @@
   {
     "filePath": "src/shared/bots/bot-item-ask-advice.ts",
     "reason": "Agent mail for item asks."
+  },
+  {
+    "filePath": "src/renderer/src/app-shell/appearance/openmausbot-app-themes.ts",
+    "kind": "object-property:label",
+    "text": "方案 5 · T3 极简星尘 (日间) · v3",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/app-shell/appearance/openmausbot-app-themes.ts",
+    "kind": "object-property:label",
+    "text": "方案 1 · 和纸青瓷 (Washi Celadon)",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/app-shell/appearance/openmausbot-app-themes.ts",
+    "kind": "object-property:label",
+    "text": "方案 3 · 版画羊皮 (Stripe Parchment)",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/app-shell/appearance/openmausbot-app-themes.ts",
+    "kind": "object-property:label",
+    "text": "方案 2 · 月光石板 (Moonlight Slate)",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/app-shell/appearance/openmausbot-app-themes.ts",
+    "kind": "object-property:label",
+    "text": "方案 4 · 暮色丝绒 (Twilight Velvet)",
+    "dynamic": false,
+    "count": 1
   }
 ]

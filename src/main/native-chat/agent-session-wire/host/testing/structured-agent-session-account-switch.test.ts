@@ -64,12 +64,13 @@ async function idleClaudeChat(autoContinueClock?: () => number, hasOpenDispatch?
     return captured
   }
   await current.settleAccepted(await current.workingSend(), 'one')
-  // Idle: the first send's delivery has finished, so a switch does not leave the agent to it.
-  await eventually(() =>
-    expect(current.host.collaboratorsForTests().conversationDelivery.loop.isRunning(SESSION)).toBe(
-      false
-    )
-  )
+  // Idle: the first send's delivery and its background activity read have finished, so a switch
+  // does not race a leftover child-work read.
+  await eventually(() => {
+    const collaborators = current.host.collaboratorsForTests()
+    expect(collaborators.conversationDelivery.loop.isRunning(SESSION)).toBe(false)
+    expect(collaborators.sessions.get(SESSION)?.activityRead).toBeUndefined()
+  })
   const journal = () => current.host.collaboratorsForTests().sessions.get(SESSION)!.journal
   return {
     rig: current,

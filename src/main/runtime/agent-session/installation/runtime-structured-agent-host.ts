@@ -33,7 +33,7 @@ import {
 } from '../environment/structured-agent-shell-environment'
 import { usageLimitAccountSources, withSavedAccounts } from './usage-limit-account-usage'
 import type { StructuredAgentSessionRuntimeDeps } from './structured-agent-session-runtime-contract'
-import { antigravityChatSignIn } from '../../../antigravity/antigravity-chat-account'
+import { createAntigravityAutomaticSwitchAdapter } from './usage-limit-antigravity-switch-adapter'
 import {
   automaticAccountSwitchAfter,
   type AutomaticAccountSwitchProvider
@@ -49,7 +49,6 @@ import type {
   AutomaticSwitchAdapter,
   AutomaticSwitchProvider
 } from '../../../providers/accounts/automatic-switch-adapter'
-import { resolveHostStructuredAgentLaunchEnvironment } from '../launch/structured-agent-launch-support'
 import { isWslGuestProcessAsync } from '../../../wsl/filesystem/wsl-guest-windows-drive-path'
 
 type TabGroupLayout = OrcaRuntimeWithPruneMobileSessionTabGroupLayout
@@ -220,43 +219,15 @@ export abstract class RuntimeStructuredAgentHost extends OrcaRuntimeWithStartTui
         )
       }
     })
-    const antigravityAdapter: AutomaticSwitchAdapter = {
-      provider: 'antigravity',
-      label: 'Antigravity',
-      after: () => (agyHost ? automaticAccountSwitchAfter(settings(), 'antigravity') : Infinity),
-      idle: () => true,
-      stateKey: (now) => stateKey('antigravity', now, `:${antigravityChatSignIn.get().revision}`),
-      holdsAcquire: true,
-      switch: async (input) => {
-        const store = this.requireStore()
-        if (!agyHost || !store.flushPendingOrThrowAsync || !store.updateSettings) {
-          return
-        }
-        const rateLimits = this.accounts.usageRateLimits()
-        const { switchAntigravityAfterLimit } =
-          await import('../../../providers/accounts/automatic-antigravity-account-switch')
-        return switchAntigravityAfterLimit(input, {
-          runtime: {
-            requireStore: () => store,
-            getUsageRateLimits: () => rateLimits,
-            onAntigravityAccountSwitched: (change) => this.onAntigravityAccountSwitched(change)
-          },
-          settings,
-          saveState: (patch: AccountSwitchStatePatch) => {
-            store.updateSettings?.(patch)
-          },
-          flushState: () =>
-            store.flushPendingOrThrowAsync!({
-              drainToStableGeneration: false,
-              trackedOnly: true
-            }),
-          launchEnvironment: (value) =>
-            resolveHostStructuredAgentLaunchEnvironment('antigravity', value, true),
-          now: Date.now,
-          isSessionAccountPinned
-        })
-      }
-    }
+    const antigravityAdapter = createAntigravityAutomaticSwitchAdapter({
+      isAgyHost: () => agyHost,
+      settings,
+      stateKey: (now, extra) => stateKey('antigravity', now, extra),
+      requireStore: () => this.requireStore(),
+      accounts: this.accounts,
+      onAntigravityAccountSwitched: (change) => this.onAntigravityAccountSwitched(change),
+      isSessionAccountPinned
+    })
     const automaticSwitchAdapters: ReadonlyMap<AutomaticSwitchProvider, AutomaticSwitchAdapter> =
       new Map(
         [

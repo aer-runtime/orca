@@ -26,12 +26,6 @@ import {
 import { readAntigravityCredentialFile } from './native-file-credentials'
 
 export { readAntigravityCredentialFile }
-export {
-  hydrateAntigravityUsageProbeHome,
-  removeAntigravityIsolatedProfile,
-  resolveAntigravityLaunchRoute,
-  syncRefreshedAntigravityUsageProbeToken
-} from './antigravity-isolated-launch-route'
 
 export const ANTIGRAVITY_ISOLATED_ACCOUNTS_DIR = 'antigravity-accounts' as const
 export const ANTIGRAVITY_ISOLATED_PROFILES_DIR = 'profiles' as const

@@ -7,7 +7,10 @@ import {
   type WindowsNativeRegistryValue
 } from '../../windows/windows-native-registry'
 
+declare const ORCA_BRAND_APP_ID: string | undefined
+
 export const MACOS_MANAGED_PREFERENCES_BUNDLE_ID =
+  // oxlint-disable-next-line unicorn/no-typeof-undefined -- compile-time Vite define may be undeclared outside main
   typeof ORCA_BRAND_APP_ID !== 'undefined' ? ORCA_BRAND_APP_ID : 'com.stablyai.orca'
 export const MACOS_MANAGED_PREFERENCES_DIR = '/Library/Managed Preferences'
 export const WINDOWS_MANAGED_POLICY_REG_KEY = 'HKLM\\SOFTWARE\\Policies\\StablyAI\\Orca'

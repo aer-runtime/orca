@@ -2719,6 +2719,11 @@
       "removeCheckout": "Remove checkout {{path}}"
     },
     "project": {
+      "defaultManagerBot": {
+        "label": "Default Manager Bot",
+        "description": "Manager bot opened for this project when switching into project context.",
+        "auto": "Auto (Concierge fallback)"
+      },
       "header": {
         "repoCount_one": "{{count}} repository",
         "repoCount_other": "{{count}} repositories",

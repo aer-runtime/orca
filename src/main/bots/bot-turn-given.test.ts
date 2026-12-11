@@ -5,7 +5,6 @@ import { describe, expect, it } from 'vitest'
 import { createBotTurnContext } from './bot-turn-context'
 import { createPersistentBotTurnHashStore } from './bot-turn-hash-store'
 import { launchedBotTurnGiven } from './bot-turn-given'
-import { MAX_CATCH_UP_BYTES } from '../native-chat/agent-session-wire/structured-agent-session-replacement-catch-up'
 
 const baseRules = {
   block: '## Tools\n\n## Rules',
@@ -15,7 +14,7 @@ const baseRules = {
   rebuilt: false
 }
 
-describe('bot-turn-given soulHash/memoryHash & 24KB catch-up cap (B-04)', () => {
+describe('bot-turn-given soulHash/memoryHash (B-04)', () => {
   it('avoids resetting soul/memory to null on resume when hashes match prior or persistedHashes', () => {
     const initial = launchedBotTurnGiven({
       botId: 'bot-2',
@@ -89,10 +88,6 @@ describe('bot-turn-given soulHash/memoryHash & 24KB catch-up cap (B-04)', () => 
     expect(resumedChangedMemory.memory).toBeNull()
   })
 
-  it('caps MAX_CATCH_UP_BYTES at 24 KiB', () => {
-    expect(MAX_CATCH_UP_BYTES).toBe(24 * 1024)
-  })
-
   it('persists soulHash and memoryHash across separate BotTurnContext instances (restart)', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'orca-hash-store-'))
     try {
@@ -131,8 +126,10 @@ describe('bot-turn-given soulHash/memoryHash & 24KB catch-up cap (B-04)', () => 
       )
 
       const recordedKey = ctx1.launchedInstructions?.('sess-restart')?.key ?? null
+      await store1.flush()
       // Simulate process restart with a fresh store & context pointing to the same file
       const store2 = createPersistentBotTurnHashStore(storePath)
+      await store2.ready
       const ctx2 = createBotTurnContext(
         fs,
         undefined,

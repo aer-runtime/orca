@@ -29,7 +29,7 @@ import {
   createIsolatedAgySignInHost,
   resolveIsolatedSignInPlan
 } from './antigravity-isolated-sign-in-host'
-import { removeAntigravityIsolatedProfile } from '../../../../antigravity/antigravity-isolated-profile'
+import { removeAntigravityIsolatedProfile } from '../../../../antigravity/antigravity-isolated-launch-route'
 import { bindStructuredAgentSessionStream } from '../structured-sessions/subscriptions/structured-agent-session-status-stream'
 import { resolveHostStructuredAgentLaunchEnvironment } from '../../../agent-session/launch/structured-agent-launch-support'
 import * as chatStop from '../../../agent-session/lifecycle/structured-agent-chat-stop'
