@@ -1,0 +1,118 @@
+name: AER Verify
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    branches: [main, master]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - '.gitignore'
+  workflow_dispatch:
+    inputs:
+      contract-path:
+        description: 'Optional path to a defect-specific acceptance contract under .aer/acceptance/'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: AER Verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      NODE_OPTIONS: '--max-old-space-size=4096'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Guardrail Self-Check (Isolation, Immutable SHAs, Clean Base)
+        run: |
+          set -euo pipefail
+          WORKFLOW_FILE=".github/workflows/aer-verify.yml"
+
+          if grep -qE '^[[:space:]]*runs-on:.*self[-]hosted' "$WORKFLOW_FILE"; then
+            echo "::error::self-hosted runner is forbidden in aer-verify.yml"
+            exit 1
+          fi
+          if grep -qE '(/:/[h]ost|git [r]eplace|docker (container|volume) [p]rune)' "$WORKFLOW_FILE"; then
+            echo "::error::Host-risk or base-pollution command detected in aer-verify.yml"
+            exit 1
+          fi
+          if grep -qE '^[[:space:]]*-?[[:space:]]*uses:[[:space:]]*[^@]+@v[0-9]+' "$WORKFLOW_FILE"; then
+            echo "::error::Unpinned tag-based GitHub Action detected in aer-verify.yml"
+            exit 1
+          fi
+          if [ -d ".aer/acceptance" ] && grep -rnE 'node -e "process\.exit\(0\)"' .aer/acceptance/; then
+            echo "::error::Dummy always-pass acceptance contract detected under .aer/acceptance/"
+            exit 1
+          fi
+          echo "AER Verify workflow guardrails passed."
+
+      - name: Detect Defect-Specific Acceptance Contract
+        id: detect_contract
+        shell: bash
+        run: |
+          set -euo pipefail
+          CONTRACT="${{ inputs.contract-path }}"
+          if [ -z "$CONTRACT" ] && [ -d ".aer/acceptance" ]; then
+            CONTRACT=$(find .aer/acceptance -maxdepth 1 -type f \( -name '*.yml' -o -name '*.yaml' \) | sort | head -n 1 || true)
+          fi
+          if [ -n "$CONTRACT" ] && [ -f "$CONTRACT" ]; then
+            echo "has_contract=true" >> "$GITHUB_OUTPUT"
+            echo "contract_path=$CONTRACT" >> "$GITHUB_OUTPUT"
+            echo "Detected acceptance contract: $CONTRACT"
+          else
+            echo "has_contract=false" >> "$GITHUB_OUTPUT"
+            echo "No defect-specific acceptance contract found under .aer/acceptance/; skipping AER Verify execution."
+          fi
+
+      - name: Run AER Verify Acceptance Gate
+        id: aer_acceptance
+        if: steps.detect_contract.outputs.has_contract == 'true'
+        uses: frank8ai/aer-verify-action@66f6a8f253561e1dc342e72558a3768abadf29aa # v0.2.2
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
+        with:
+          contract-path: ${{ steps.detect_contract.outputs.contract_path }}
+          docker-image: 'node:24-slim'
+          evidence-path: 'artifacts/aer/acceptance-evidence.json'
+          brief-path: 'artifacts/aer/acceptance-brief.md'
+
+      - name: Record Skipped Summary (No Defect Contract)
+        if: steps.detect_contract.outputs.has_contract != 'true'
+        run: |
+          {
+            echo "### AER Verify Gate: SKIPPED (No Defect-Specific Contract)"
+            echo "- **Runner**: \`ubuntu-24.04\` (isolated GitHub-hosted ephemeral VM)"
+            echo "- **Reason**: No defect-specific acceptance contract present under \`.aer/acceptance/\`; dummy always-pass scripts are disallowed."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Ensure Fail-Closed Step Summary
+        if: failure() && steps.detect_contract.outputs.has_contract == 'true'
+        run: |
+          if [ ! -f artifacts/aer/acceptance-brief.md ]; then
+            echo "### AER Verify Gate: FAIL-CLOSED (BLOCKED)" >> "$GITHUB_STEP_SUMMARY"
+            echo "- **Status**: BLOCKED / UNKNOWN" >> "$GITHUB_STEP_SUMMARY"
+            echo "- **Reason**: AER verification step failed to produce verified acceptance brief." >> "$GITHUB_STEP_SUMMARY"
+            echo "- **Auto-Merge**: HOLD (Strict Fail-Closed Policy)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload Acceptance Evidence
+        if: always() && steps.detect_contract.outputs.has_contract == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: aer-acceptance-evidence
+          path: artifacts/aer/
+          if-no-files-found: ignore
